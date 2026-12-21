@@ -358,4 +358,223 @@ def title_lantern():
     d.polygon([(8, 51), (40, 51), (36, 58), (12, 58)], fill=M, outline=K)
     save(im, "title_lantern")
 title_lantern()
+
+# ================= tam demo ekleri =================
+K = rgba("#0b0912"); W = rgba("#f4f0e8"); GOLD = rgba("#ffd35a")
+
+def enemy(name, fn):
+    for freed in (False, True):
+        im = Image.new("RGBA", (72, 72), (0, 0, 0, 0))
+        fn(ImageDraw.Draw(im), freed, rgba("#e9e4f2") if freed else rgba("#171327"), GOLD if freed else W)
+        save(im, name + ("_free" if freed else ""))
+
+def face(d, freed, x, y, eyes="#f4f0e8"):
+    if freed:
+        d.ellipse([x - 9, y - 10, x + 9, y + 10], fill=rgba("#e8b794"))
+        d.arc([x - 6, y - 3, x - 2, y + 1], 200, 340, fill=K); d.arc([x + 2, y - 3, x + 6, y + 1], 200, 340, fill=K)
+        d.arc([x - 4, y + 1, x + 4, y + 7], 20, 160, fill=K)
+    else:
+        d.ellipse([x - 9, y - 10, x + 9, y + 10], fill=K)
+        d.rectangle([x - 5, y - 2, x - 3, y + 1], fill=rgba(eyes)); d.rectangle([x + 3, y - 2, x + 5, y + 1], fill=rgba(eyes))
+
+def seamstress(d, freed, body, edge):
+    d.polygon([(36, 12), (50, 32), (64, 69), (8, 69), (22, 32)], fill=body, outline=edge)
+    for y in (48, 58):
+        for x in range(16, 58, 6):
+            d.line([x, y, x + 2, y + 2], fill=rgba("#a8433f"))
+    d.ellipse([22, 4, 50, 34], fill=body, outline=edge)
+    face(d, freed, 36, 21)
+    d.ellipse([29, 1, 43, 10], fill=body, outline=edge)
+    d.line([20, 38, 8, 28], fill=edge, width=3); d.line([52, 38, 62, 46], fill=edge, width=3)
+    d.line([4, 8, 14, 40], fill=rgba("#b9b4c2"), width=2); d.ellipse([3, 5, 8, 11], outline=rgba("#b9b4c2"))
+    d.arc([8, 20, 66, 66], 0, 160, fill=rgba("#a8433f"))
+    d.rectangle([56, 46, 68, 56], fill=rgba("#742c30"), outline=edge)
+enemy("seamstress", seamstress)
+
+def seeker(d, freed, body, edge):
+    d.polygon([(36, 30), (48, 42), (54, 64), (18, 64), (24, 42)], fill=body, outline=edge)
+    d.line([30, 64, 28, 71], fill=edge, width=3); d.line([42, 64, 44, 71], fill=edge, width=3)
+    d.ellipse([20, 10, 52, 42], fill=body, outline=edge)
+    face(d, freed, 36, 28, "#8fd6b8")
+    for sx in (17, 49):
+        d.ellipse([sx, 14, sx + 9, 30], fill=body, outline=edge)
+    d.polygon([(36, 11), (27, 5), (27, 16)], fill=rgba("#a8433f"), outline=edge); d.polygon([(36, 11), (45, 5), (45, 16)], fill=rgba("#a8433f"), outline=edge)
+    if not freed:
+        d.ellipse([25, 34, 33, 42], fill=body, outline=edge); d.ellipse([39, 34, 47, 42], fill=body, outline=edge)
+    else:
+        d.line([24, 44, 12, 34], fill=edge, width=3); d.line([48, 44, 60, 34], fill=edge, width=3)
+enemy("seeker", seeker)
+
+def hunter(d, freed, body, edge):
+    d.polygon([(36, 10), (58, 30), (66, 70), (50, 66), (36, 71), (22, 66), (6, 70), (14, 30)], fill=body, outline=edge)
+    for x, y in ((16, 34), (20, 30), (52, 30), (56, 34), (24, 28), (48, 28)):
+        d.polygon([(x - 4, y + 8), (x, y - 2), (x + 4, y + 8)], fill=rgba("#5a4636"))
+    d.ellipse([22, 8, 50, 38], fill=body, outline=edge)
+    face(d, freed, 36, 24, "#ffb04a")
+    d.polygon([(14, 16), (58, 16), (48, 10), (44, 1), (28, 1), (24, 10)], fill=rgba("#3a2c25"), outline=edge)
+    d.line([28, 9, 44, 9], fill=rgba("#a8433f"), width=2)
+    d.polygon([(27, 34), (45, 34), (36, 50)], fill=rgba("#b9b4c2"))
+    d.arc([46, 20, 70, 68], 270, 90, fill=rgba("#c8702f"), width=3); d.line([58, 20, 58, 68], fill=W)
+    d.line([18, 42, 58, 44], fill=edge, width=2)
+    if freed:
+        d.rectangle([10, 46, 22, 50], fill=rgba("#a07c5c"), outline=K)
+enemy("hunter", hunter)
+
+def calder():
+    im = Image.new("RGBA", (72, 72), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    A = rgba("#b9b4c2"); A2 = rgba("#7d7890")
+    d.polygon([(20, 26), (52, 26), (62, 70), (10, 70)], fill=rgba("#742c30"), outline=K)
+    d.rectangle([24, 30, 48, 56], fill=A, outline=K); d.line([36, 30, 36, 56], fill=A2)
+    d.ellipse([15, 26, 29, 40], fill=A, outline=K); d.ellipse([43, 26, 57, 40], fill=A, outline=K)
+    d.rectangle([26, 56, 33, 71], fill=A2, outline=K); d.rectangle([39, 56, 46, 71], fill=A2, outline=K)
+    d.rounded_rectangle([25, 6, 47, 28], radius=7, fill=A, outline=K)
+    d.rectangle([28, 15, 44, 18], fill=K); d.point((32, 16), fill=GOLD); d.point((40, 16), fill=GOLD)
+    d.polygon([(36, 6), (33, 0), (44, 1), (40, 6)], fill=rgba("#a8433f"))
+    d.line([60, 4, 60, 52], fill=W, width=3); d.line([54, 46, 66, 46], fill=A2, width=3); d.line([60, 48, 60, 56], fill=rgba("#5a4234"), width=3)
+    d.rectangle([6, 44, 16, 58], fill=GOLD, outline=K); d.line([11, 34, 11, 44], fill=A2); d.line([9, 49, 13, 53], fill=W)
+    save(im, "calder")
+calder()
+
+character("marta", {"h": "a", "H": "A", "g": "r", "G": "R"}, extra=apron)
+character("tom_npc", {"h": "a", "H": "A", "g": "n", "G": "k"}, extra=beard)
+def helmet(fr, row):
+    d = ImageDraw.Draw(fr)
+    d.rectangle([4, 3, 11, 6], fill=rgba("#b9b4c2"), outline=rgba("#14111f"))
+    if row == 0:
+        d.line([5, 7, 10, 7], fill=rgba("#14111f"))
+character("calder_npc", {"h": "a", "H": "A", "g": "a", "G": "A", "b": "r", "B": "R"}, extra=helmet)
+
+# orman karoları
+for v in range(3):
+    t = tile("#213a39"); speckle(t, "#28453f", 8, 2); speckle(t, "#1a2f30", 10)
+    if v:
+        d = ImageDraw.Draw(t)
+        for _ in range(v * 2):
+            x, y = random.randrange(2, 13), random.randrange(3, 13)
+            d.line([x, y, x + 1, y + 2], fill=rgba("#35584a"))
+    if v == 2:
+        speckle(t, "#8d6a4a", 4)
+    save(t, "moss%d" % v)
+t = tile("#4c4446"); speckle(t, "#5a5052", 10, 2); speckle(t, "#3b3538", 10); save(t, "trail")
+t = tile("#4a4458"); d = ImageDraw.Draw(t)
+for y in (0, 8):
+    d.line([0, y, 15, y], fill=rgba("#2a2433")); d.line([4 + y, y, 4 + y, y + 7], fill=rgba("#2a2433"))
+speckle(t, "#5a546a", 8); save(t, "rock")
+
+def small(w, h, name, fn):
+    im = Image.new("RGBA", (w, h), (0, 0, 0, 0)); fn(ImageDraw.Draw(im)); save(im, name)
+
+def shroom(d):
+    for x, y in ((2, 7), (8, 4)):
+        d.rectangle([x + 2, y + 3, x + 3, y + 8], fill=rgba("#d8cfc0"))
+        d.pieslice([x, y, x + 6, y + 8], 180, 360, fill=rgba("#8fd6ff"), outline=K)
+small(16, 16, "mushroom", shroom)
+def bunny(d):
+    d.ellipse([4, 8, 12, 15], fill=rgba("#e9e4f2"), outline=K); d.ellipse([5, 4, 11, 10], fill=rgba("#e9e4f2"), outline=K)
+    d.rectangle([5, 0, 6, 5], fill=rgba("#e9e4f2"), outline=K); d.rectangle([10, 1, 11, 5], fill=rgba("#e9e4f2"), outline=K)
+    d.point((7, 7), fill=K); d.point((9, 7), fill=K); d.line([6, 11, 10, 11], fill=rgba("#a8433f"))
+small(16, 16, "bunny", bunny)
+def stump(d):
+    d.rectangle([2, 6, 13, 14], fill=rgba("#5a4038"), outline=K); d.ellipse([2, 3, 13, 9], fill=rgba("#a07c5c"), outline=K); d.ellipse([5, 5, 10, 7], outline=rgba("#5a4038"))
+small(16, 16, "stump", stump)
+def grave(d):
+    d.rounded_rectangle([3, 1, 12, 15], radius=4, fill=rgba("#7d7890"), outline=K)
+    d.line([7, 4, 7, 10], fill=rgba("#3a2c25")); d.line([5, 6, 10, 6], fill=rgba("#3a2c25")); d.rectangle([1, 14, 14, 15], fill=rgba("#2f6b5e"))
+small(16, 16, "grave", grave)
+def chest(d):
+    d.rectangle([2, 6, 13, 14], fill=rgba("#7a5c48"), outline=K); d.pieslice([2, 2, 13, 11], 180, 360, fill=rgba("#8a6a52"), outline=K)
+    d.rectangle([7, 7, 8, 10], fill=GOLD)
+small(16, 16, "chest", chest)
+def thorns(d):
+    for i in range(3):
+        d.arc([-4 + i * 4, 2 + i * 2, 12 + i * 4, 18 + i], 180, 360, fill=rgba("#3d2c3a"), width=2)
+    for x, y in ((2, 4), (7, 2), (12, 6), (5, 9), (10, 11), (14, 12), (1, 12)):
+        d.line([x, y, x + 1, y - 2], fill=rgba("#c4a8ff"))
+    d.line([0, 14, 15, 13], fill=rgba("#3d2c3a"), width=3)
+small(16, 16, "thorns", thorns)
+def gate(open_):
+    def fn(d):
+        d.rectangle([0, 6, 9, 47], fill=rgba("#6a6276"), outline=K); d.rectangle([38, 6, 47, 47], fill=rgba("#6a6276"), outline=K)
+        d.pieslice([0, 0, 47, 24], 180, 360, fill=rgba("#6a6276"), outline=K)
+        d.rectangle([10, 12, 37, 47], fill=rgba("#e0702f") if open_ else rgba("#3a2c25"), outline=K)
+        if open_:
+            d.polygon([(14, 47), (21, 16), (27, 16), (34, 47)], fill=rgba("#ffd35a"))
+        else:
+            for x in (16, 23, 30):
+                d.line([x, 13, x, 46], fill=rgba("#7d7890"), width=2)
+            d.line([11, 30, 36, 30], fill=rgba("#7d7890"), width=2)
+    small(48, 48, "egate_open" if open_ else "egate", fn)
+gate(False); gate(True)
+
+# mermiler
+save(art(["w.......", ".aaaaaaa", "w......."]), "b_needle")
+save(art([".rrrr.", "rrrrrr", "rwrrwr", "rrrrrr", "rwrrwr", ".rrrr."]), "b_button")
+save(art(["...k...", ".BBBBB.", "BBBBBBB", ".ooooo.", ".ooooo.", "..ooo..", "...o..."]), "b_acorn")
+save(art([".aaaaa.", "akkkkka", "akwkwka", "akkkkka", ".aaaaa."]), "b_eye")
+save(art([".w.w.", ".www.", "..h..", "..h..", "..h..", "..h..", "..h..", ".aaa.", "..a.."]), "b_arrow")
+save(art(["kk....kk", "kakkkkak", "kaaaaaak", "kaoaaoak", "kaaaaaak", ".kaaaak.", "..kkkk.."]), "b_hound")
+
+# uygulama ikonu
+ic = Image.new("RGBA", (48, 48), rgba("#0d0a1c"))
+g = Image.open(os.path.join(OUT, "glow.png")).resize((48, 48), Image.NEAREST); ic.alpha_composite(g); ic.alpha_composite(g)
+lan = Image.open(os.path.join(OUT, "title_lantern.png")).resize((30, 40), Image.NEAREST); ic.alpha_composite(lan, (9, 4))
+ic.resize((192, 192), Image.NEAREST).save(os.path.join(OUT, "icon192.png"))
+big = Image.new("RGBA", (432, 432), (0, 0, 0, 0)); big.alpha_composite(lan.resize((180, 240), Image.NEAREST), (126, 96)); big.save(os.path.join(OUT, "icon_fg.png"))
+Image.new("RGBA", (432, 432), rgba("#0d0a1c")).save(os.path.join(OUT, "icon_bg.png"))
+
+def tree_var(name, leaf, leaf2, shape):
+    im = Image.new("RGBA", (32, 42), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    d.ellipse([6, 35, 26, 41], fill=(10, 14, 20, 90))
+    d.rectangle([13, 26, 18, 39], fill=rgba("#3d2c2a")); d.line([14, 27, 14, 38], fill=rgba("#5a4038"))
+    if shape == "round":
+        for box in ([1, 12, 20, 30], [12, 12, 31, 30], [5, 2, 27, 22]):
+            d.ellipse(box, fill=rgba(leaf), outline=rgba("#14111f"))
+        d.ellipse([8, 5, 19, 15], fill=rgba(leaf2))
+        d.ellipse([6, 17, 26, 27], fill=rgba(leaf))
+    else:
+        d.line([16, 28, 16, 4], fill=rgba("#3d2c2a"), width=4)
+        for a, b in (((16, 24), (4, 12)), ((16, 18), (28, 8)), ((16, 12), (8, 2)), ((6, 14), (3, 6)), ((25, 11), (30, 14))):
+            d.line([a, b], fill=rgba("#5a4038"), width=2)
+        d.point((8, 2), fill=rgba("#c4a8ff")); d.point((28, 7), fill=rgba("#c4a8ff"))
+    save(im, name)
+tree_var("tree_round", "#24483f", "#356453", "round")
+tree_var("tree_violet", "#2c2f52", "#474a7a", "round")
+tree_var("tree_dead", "#000000", "#000000", "dead")
+
+def tuft(name, stem, bloom):
+    im = Image.new("RGBA", (9, 7), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    for x0, x1, y1 in ((3, 1, 2), (4, 4, 1), (5, 7, 3)):
+        d.line([x0, 6, x1, y1], fill=rgba(stem))
+        d.point((x1, y1), fill=rgba(bloom))
+        if bloom != stem:
+            d.point((x1 - 1, y1), fill=rgba(bloom)); d.point((x1, y1 - 1), fill=rgba(bloom))
+    save(im, name)
+tuft("tuft", "#4c7a62", "#4c7a62")
+tuft("flower_blue", "#3f6655", "#8fd6ff")
+tuft("flower_violet", "#3f6655", "#c4a8ff")
+
+def log():
+    im = Image.new("RGBA", (30, 12), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    d.rectangle([4, 2, 26, 11], fill=rgba("#5a4038"), outline=rgba("#14111f"))
+    d.ellipse([0, 2, 8, 11], fill=rgba("#a07c5c"), outline=rgba("#14111f")); d.ellipse([2, 4, 6, 9], outline=rgba("#5a4038"))
+    d.line([10, 5, 22, 5], fill=rgba("#7a5c48")); d.rectangle([15, 1, 20, 3], fill=rgba("#2f6b5e"))
+    save(im, "log")
+log()
+
+def arrows():
+    im = Image.new("RGBA", (14, 14), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    for x, t in ((3, 1), (8, -1)):
+        d.line([x + t * 2, 2, x, 13], fill=rgba("#a07c5c"))
+        d.line([x + t * 2 - 2, 1, x + t * 2, 4], fill=rgba("#f4f0e8")); d.line([x + t * 2 + 2, 1, x + t * 2, 4], fill=rgba("#f4f0e8"))
+    save(im, "arrows")
+arrows()
+
+def spool():
+    im = Image.new("RGBA", (12, 12), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    d.rectangle([2, 3, 9, 9], fill=rgba("#a8433f"), outline=rgba("#14111f"))
+    d.rectangle([1, 1, 10, 3], fill=rgba("#a07c5c"), outline=rgba("#14111f")); d.rectangle([1, 9, 10, 11], fill=rgba("#a07c5c"), outline=rgba("#14111f"))
+    d.line([9, 6, 11, 11], fill=rgba("#f08a86"))
+    save(im, "spool")
+spool()
+
 print("ok", len(os.listdir(OUT)), "dosya")

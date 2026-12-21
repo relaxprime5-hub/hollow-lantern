@@ -1,0 +1,77 @@
+extends RefCounted
+## Düşmanlar ve eşyalar.
+
+const ITEMS := {
+	"bread": {"name": "Ekmek", "heal": 8, "text": "Ekmeği yedin. Hâlâ sıcak."},
+	"tea": {"name": "Ot çayı", "heal": 14, "text": "Çayı içtin. İçin ısındı."},
+	"cake": {"name": "Ballı kek", "heal": 10, "text": "Ballı kek! Pip haklıymış, dünyanın en iyisi."},
+	"soup": {"name": "Mantar çorbası", "heal": 20, "text": "Marta'nın çorbası. Bütün yaraların kapandı."},
+}
+
+# Her listen girdisi: bir LISTEN turunda okunacak satırlar. Son girdiden sonra cevap seçilebilir.
+const ENEMIES := {
+	"ringer": {
+		"name": "Bell Ringer", "art": "ringer", "hp": 30, "dmg": 2, "time": 5.5,
+		"patterns": ["bells", "rings", "notes"],
+		"intro": ["Bell Ringer yolunu kesti. Çanı yavaşça sallıyor.", "İpucu: LISTEN ile anısını öğren. Saldırırken kalbinle kaç."],
+		"flavor": ["Uzaktan akşam yemeği kokusu geliyor. Garip.", "Bell Ringer sayı sayıyor: \"Bir... iki... bir eksik.\"", "Sis, çanın her vuruşunda titriyor."],
+		"echo": ["çan", "eve dönüş"],
+		"listen": [["Çanın içinden bir ses: \"Güneş batıyor çocuklar... eve!\""], ["ECHO: Her akşam çocukları eve o çağırırdı. Bir akşam, biri dönmedi.", "O günden beri çalıyor. Birinin \"döndüm\" demesini bekliyor."]],
+		"ready": "\"Eve dön... eve dön...\" Ona cevap verebilirsin.",
+		"answers": ["\"O çocuk artık dönmeyecek.\"", "\"Seni duydum. Eve geldim.\"", "\"Sus artık! Herkes uyuyor.\""], "right": 1,
+		"freed": ["Çan durdu. \"...Geldin mi? Hava kararmadan geldin...\""],
+		"wrong": "Çan öfkeyle çınladı. Aradığı cevap bu değil.",
+		"spare": "Bell Ringer çanı yere bıraktı. \"Teşekkür ederim.\"",
+		"kill": "Bell Ringer küle döndü. Lantern daha parlak yanıyor.",
+	},
+	"seamstress": {
+		"name": "Seamstress", "art": "seamstress", "hp": 40, "dmg": 3, "time": 6.0,
+		"patterns": ["needles", "threads", "buttons"],
+		"intro": ["Seamstress iğnesini kaldırdı. Kucağında yarım bir palto var.", "Kırmızı uyarılar saldırının nereden geleceğini gösterir."],
+		"flavor": ["İplikler ayaklarına dolanıyor.", "\"Kolları uzun mu oldu? Uzun oldu...\"", "Makas sesi: kıt, kıt, kıt."],
+		"echo": ["iplik", "kışlık palto"],
+		"listen": [["\"Kış gelmeden bitmeli. O üşür...\""], ["ECHO: Eşi sise odun aramaya gitti. O da dönene kadar palto dikecekti.", "Paltoyu her gece söküp yeniden dikiyor. Bitirirse beklemesi de bitecek."]],
+		"ready": "Elindeki paltoya bakıyor. Ne diyeceksin?",
+		"answers": ["\"Palto güzel olmuş. Bitti.\"", "\"Bir dikiş daha at, gelir.\"", "\"O palto artık kimseye olmaz.\""], "right": 0,
+		"freed": ["İğne elinden düştü. \"Bitti mi? ...Evet. Güzel oldu, değil mi?\""],
+		"wrong": "İplikler gerildi. Onu daha da kaygılandırdın.",
+		"spare": "Seamstress paltoyu katlayıp göğsüne bastırdı ve ışığa karıştı.",
+		"kill": "Yarım palto yere düştü. Lantern daha parlak yanıyor.",
+	},
+	"seeker": {
+		"name": "Seeker", "art": "seeker", "hp": 36, "dmg": 3, "time": 6.0,
+		"patterns": ["acorns", "peek", "eyes"],
+		"intro": ["Gözlerini kapatmış biri sayıyor: \"...doksan sekiz, doksan dokuz...\"", "\"YÜZ! Önüm arkam sağım solum sobe!\""],
+		"flavor": ["Ağaçların arkasından kıkırtı geliyor.", "\"Neredesin? Bulamıyorum...\"", "Kırmızı kurdelesi sisin içinde parlıyor."],
+		"echo": ["oyun", "saklambaç"],
+		"listen": [["\"Saklambaç bitmedi. Daha kimse beni bulmadı.\""], ["ECHO: En iyi saklanan oydu. O akşam çan çaldı ama yerini bozmadı.", "Sis geldiğinde hâlâ birinin onu bulmasını bekliyordu."]],
+		"ready": "Elleriyle yüzünü kapattı, parmak arasından sana bakıyor.",
+		"answers": ["\"Oyun yüz yıl önce bitti.\"", "\"Çık ortaya, sıkıldım!\"", "\"Sobe! Buldum seni, Elsie.\""], "right": 2,
+		"freed": ["Ellerini indirdi. \"Buldun! ...Çok uzun sürdü. Ama buldun.\""],
+		"wrong": "\"Hayır hayır, öyle oynanmaz!\" Meşe palamutları yağıyor.",
+		"spare": "Kurdelesini sana uzattı. \"Abime ver. Kazandığımı söyle.\"",
+		"kill": "Kıkırtı kesildi. Yerde kırmızı bir kurdele kaldı.",
+	},
+	"hunter": {
+		"name": "Old Hunter", "art": "hunter", "hp": 80, "dmg": 3, "time": 7.0, "boss": true,
+		"patterns": ["arrows", "traps", "hounds"],
+		"intro": ["Old Hunter yayını gerdi. \"Ormanımda kimse kaybolmayacak. Kimse!\"", "Mistwood'un koruyucusu. Canı azaldıkça saldırıları sertleşir."],
+		"flavor": ["\"İzler... küçük çizme izleri...\"", "Tuzaklar yerin altında tıkırdıyor.", "Avcının tazıları sisin içinde soluyor."],
+		"echo": ["izler", "oğlu", "düdük"],
+		"listen": [["\"Küçük çizme izleri. Burada bitiyor. Neden burada bitiyor?\""], ["ECHO: Oğlu Rowan bir tavşanın peşinden sise girdi.", "Avcı her ağacı işaretledi, her geceyi ormanda geçirdi."], ["ECHO: Rowan kaybolursa düdük çalacaktı. Avcı hâlâ o sesi bekliyor.", "Ve kendini suçluyor: \"Bir an arkamı döndüm...\""]],
+		"ready": "Yayı titriyor. Bir cevap bekliyor.",
+		"answers": ["\"Aramayı hiç bırakmadın.\"", "\"Oğlun öldü. Kabul et.\"", "\"Rowan benim. Eve döndüm.\""], "right": 0,
+		"freed": ["Yay yere düştü. \"...Hiç bırakmadım. Değil mi? Hiç.\""],
+		"wrong": "\"YALAN!\" Orman sarsıldı.",
+		"spare": "Old Hunter şapkasını çıkardı. \"Yol senin, fenerci. Izler artık benim değil.\"",
+		"kill": "Avcı diz çöktü ve sise dağıldı. Lantern neredeyse göz kamaştırıyor.",
+	},
+	"calder": {
+		"name": "Sir Calder", "art": "calder", "hp": 999, "dmg": 3, "time": 5.5, "survive": 3,
+		"patterns": ["slash", "burst", "slash"],
+		"intro": ["Sir Calder kılıcını çekti. \"O feneri bana ver, çocuk.\"", "Onu yenemezsin. Dayan."],
+		"flavor": ["\"Her ölen canavar, yaşayan bir köy demek.\"", "Calder'ın feneri seninkinden çok daha parlak. Çok daha.", "\"Onları dinlersen elin titrer. Eli titreyen ölür.\""],
+		"echo": [], "listen": [["\"Order of the Lantern canavar avlar. Başka bir şey bilmek istemiyorum.\""]],
+		"wrong": "", "spare": "", "kill": "",
+	},
+}

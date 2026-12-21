@@ -1,11 +1,22 @@
-# Hollow Lantern - demo (Godot 4.7.1)
+# Hollow Lantern - demo 0.2 (Godot 4.7.1)
 
-Oynamak için: project.godot dosyasını Godot ile aç, F5.
+project.godot dosyasını Godot ile aç, F5.
 
-Kontroller: yön tuşları / WASD yürü, Z / Enter seç, X koş / geri. Dokunmatik ekranda butonlar çıkar.
+Kontroller
+- Klavye: yön tuşları / WASD yürü, Z / Enter seç, X koş / geri, ESC menü
+- Dokunmatik: solda joystick (sonuna kadar it: koş), A seç, B koş, II menü
 
-- scripts/   oyun kodu
-- art/       pixel art (tools/make_art.py üretir)
-- audio/     müzik ve ses efektleri (lisanslar: CREDITS.txt)
-- tools/make_web.py   web çıktısını 32 MB sınırına uydurur
-- Otomatik test: godot -- --autotest   (öldürme yolu için: --autotest --kill)
+Klasörler
+- scripts/        oyun kodu (main, world, maps/, battle, data, touch, pause)
+- art/            pixel art (python3 tools/make_art.py üretir)
+- audio/          müzik ve ses (lisanslar: CREDITS.txt)
+
+Derleme: export_presets.cfg içinde Web, Windows, Android hazır.
+Web için ardından: python3 tools/make_web.py (32 MB dosya sınırı)
+
+Android imzası: aynı anahtarla imzalanan sürüm eskisinin üstüne kurulur.
+release.keystore dosyasını sakla (takma ad: hollow, parola ayrı verildi).
+
+Otomatik test:  godot -- --autotest            (hepsini bağışla)
+                godot -- --autotest --kill     (hepsini öldür)
+                godot --resolution 1560x720 -- --touchtest

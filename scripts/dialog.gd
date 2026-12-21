@@ -13,7 +13,8 @@ var shown := 0.0
 var options: Array = []
 var sel := 0
 var opened_at := 0
-const SPEAKER_COLORS := {"Wren": "#8fd6b8", "Brenna": "#f0a060", "Moth": "#c4a8ff", "Old Tom": "#9fb4f0", "Pip": "#f08a86"}
+var epoch := 0
+const SPEAKER_COLORS := {"Wren": "#8fd6b8", "Brenna": "#f0a060", "Moth": "#c4a8ff", "Old Tom": "#9fb4f0", "Pip": "#f08a86", "Marta": "#f2c27a", "Calder": "#ff7a70", "Lyra": "#ffe9a8"}
 
 func _ready() -> void:
 	layer = 40
@@ -22,10 +23,19 @@ func _ready() -> void:
 	add_child(box)
 	box.visible = false
 
+## Ana menüye dönülürken açık konuşmayı yarıda keser (bekleyen kod da düşer).
+func cancel() -> void:
+	epoch += 1
+	active = false; box.visible = false; options = []
+	for c in _advance.get_connections():
+		_advance.disconnect(c.callable)
+	for c in _chosen.get_connections():
+		_chosen.disconnect(c.callable)
+
 ## lines: [["İsim", "metin"], ...]  İsim "" ise anlatıcı.
 func say(lines: Array) -> void:
-	var prev: bool = main.touch.buttons["ok"].visible
-	main.touch.mode("dialog")
+	var prev: String = main.touch.current
+	main.touch.mode("none")
 	for l in lines:
 		speaker = l[0]; text = l[1]; shown = 0.0; options = []
 		active = true; box.visible = true; opened_at = Engine.get_process_frames()
@@ -35,8 +45,8 @@ func say(lines: Array) -> void:
 	await get_tree().process_frame
 
 func choose(prompt: String, opts: Array, who := "") -> int:
-	var prev: bool = main.touch.buttons["ok"].visible
-	main.touch.mode("dialog")
+	var prev: String = main.touch.current
+	main.touch.mode("none")
 	speaker = who; text = prompt; shown = 999.0; options = opts; sel = 0
 	active = true; box.visible = true; opened_at = Engine.get_process_frames()
 	var i: int = await _chosen
@@ -45,10 +55,9 @@ func choose(prompt: String, opts: Array, who := "") -> int:
 	await get_tree().process_frame
 	return i
 
-func _close(prev_touch: bool) -> void:
+func _close(prev_touch: String) -> void:
 	active = false; box.visible = false; options = []
-	if prev_touch:
-		main.touch.mode("world")
+	main.touch.mode(prev_touch)
 
 func _opt_rect(i: int) -> Rect2:
 	return Rect2(16, 176 - (options.size() - i) * 13 - 2, 288, 13)
@@ -62,6 +71,7 @@ func _box_rect() -> Rect2:
 func _process(delta: float) -> void:
 	if not active:
 		return
+	box.position = main.off()
 	box.queue_redraw()
 	if shown < text.length():
 		var before := int(shown)
@@ -86,13 +96,13 @@ func _next() -> void:
 		_advance.emit()
 
 func _input(e: InputEvent) -> void:
-	if not active or not (e is InputEventMouseButton and e.pressed):
+	if not active or main.pause.visible or Engine.get_process_frames() == opened_at or not (e is InputEventMouseButton and e.pressed):
 		return
 	if options.is_empty():
 		_next()
 	else:
 		for i in options.size():
-			if _opt_rect(i).has_point(e.position):
+			if _opt_rect(i).has_point(e.position - main.off()):
 				main.sfx("select"); _chosen.emit(i)
 
 func _draw_box() -> void:
