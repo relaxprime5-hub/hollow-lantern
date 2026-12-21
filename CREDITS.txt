@@ -1,0 +1,5 @@
+Müzik ve ses efektleri (CC0):
+- Juhani Junkala (SubspaceAudio): 5 Chiptunes (Action), 4 Chiptunes (Adventure), 512 Sound Effects - opengameart.org
+- Guy G. Gamerson: Happy Town - opengameart.org
+Yazı tipi: VT323, Peter Hull (SIL Open Font License) - Google Fonts
+Pixel çizimler: bu proje için yapıldı.
