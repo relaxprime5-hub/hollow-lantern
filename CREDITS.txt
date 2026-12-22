@@ -7,5 +7,9 @@ Müzik ve ses efektleri (tümü CC0, opengameart.org):
 - Centurion_of_war: Confrontation, Nightmare Chiptune
 - RandomMind: Medieval Battle
 - CleytonKauffman: No Hope (Game Over)
+- nene: Boss Battle 6
+- celestialghost8: Inevitable Doom
+- HydroGene: Danger Strong Boss, Truth
+- Wolfgang_: Duel Theme, Haunted House Theme
 Yazı tipi: Press Start 2P, CodeMan38 (SIL Open Font License) - Google Fonts
 Pixel çizimler: bu proje için yapıldı.

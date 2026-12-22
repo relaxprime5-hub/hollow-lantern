@@ -15,6 +15,9 @@ func build() -> void:
 		for y in range(rect.position.y, rect.end.y):
 			for x in range(rect.position.x, rect.end.x):
 				tiles[Vector2i(x, y)] = "path"
+	for y in range(12, MH):
+		for x in range(41, 43):
+			tiles[Vector2i(x, y)] = "path"
 	for y in range(0, 4):
 		for x in range(18, 24):
 			tiles[Vector2i(x, y)] = "rock"
@@ -55,13 +58,16 @@ func _objects() -> void:
 		var b := rng.randi_range(34, 46)
 		if x < 272 or x > 400:
 			_obj("tree", Vector2(x + a, b), 16, 10)
-		_obj("tree", Vector2(x + rng.randi_range(-4, 4), MH * TS - rng.randi_range(0, 10)), 16, 10)
+		var bx := x + rng.randi_range(-4, 4)
+		var by := MH * TS - rng.randi_range(0, 10)
+		if bx < 645 or bx > 695:
+			_obj("tree", Vector2(bx, by), 16, 10)
 	for y in range(70, MH * TS - 20, 30):
 		if y < 140 or y > 210:
 			_obj("tree", Vector2(10, y), 16, 10)
 	for i in 46:
 		var p := Vector2(rng.randi_range(39 * TS + 12, MW * TS - 6), rng.randi_range(60, MH * TS - 16))
-		if p.y < 154 or p.y > 214:
+		if (p.y < 154 or p.y > 214) and not (p.x > 642 and p.x < 702 and p.y > 180):
 			_obj("tree", p, 16, 10)
 	for p in [Vector2(40, 262), Vector2(64, 300), Vector2(232, 72), Vector2(432, 84), Vector2(530, 100), Vector2(560, 280), Vector2(70, 72)]:
 		_obj("tree", p, 16, 10)
@@ -79,8 +85,10 @@ func _objects() -> void:
 	_fog(36 * TS, 0.45); _fog(36 * TS + 40, 0.33)
 
 func goal() -> String:
+	if flag("ch3done"):
+		return "Bölüm 3 bitti. Gezebilirsin"
 	if flag("ch2done"):
-		return "Bölüm 2 bitti. Gezebilirsin"
+		return "Güneydoğu yolundan Ash Keep'e git"
 	if flag("done"):
 		if result("ghorin") != "" and result("marrow") != "":
 			return "Brenna ile konuş"
@@ -100,7 +108,15 @@ func goal() -> String:
 	return "Doğudaki Mistwood'a git"
 
 func triggers() -> void:
-	if flag("done") and not flag("ch2"):
+	if flag("ch2done") and not flag("ch3"):
+		_ch3_intro()
+	elif pos.y > MH * TS - 14 and pos.x > 645 and pos.x < 695:
+		if flag("ch3"):
+			locked = true
+			main.go_map("keep", Vector2(352, 56))
+		else:
+			_south_blocked()
+	elif flag("done") and not flag("ch2"):
 		_ch2_intro()
 	elif pos.x < 14:
 		if flag("done"):
@@ -137,6 +153,32 @@ func _ch2_intro() -> void:
 		["Brenna", "Batıda Drownmire. Cadı Marrow, anneni son gören kişi."],
 		["Moth", "Hangisine önce gideceğin sana kalmış. Fener taşlarına dokunmayı unutma."],
 	])
+	autosave()
+	main.touch.mode("world")
+	locked = false
+
+func _south_blocked() -> void:
+	locked = true
+	pos.y -= 12
+	await say([["Moth", "O yol eski kaleye gider. Oraya... henüz hazır değilim."]])
+	locked = false
+
+func _ch3_intro() -> void:
+	locked = true
+	set_flag("ch3")
+	objective.visible = true
+	var lines: Array = [["", "BÖLÜM 3: GERÇEK"]]
+	if main.kills() == 0:
+		lines.append(["Brenna", "Güve konuştu demek. Tek can almadan buraya geldin. Lyra bunu görmeli."])
+	elif main.kills() == 1:
+		lines.append(["Brenna", "Fenerinde bir leke var ama hâlâ sensin. Dikkat et."])
+	else:
+		lines.append(["Brenna", "Fenerine bakamıyorum, Wren. Kaç kişiyi yaktın?"])
+	lines.append_array([
+		["Moth", "Anılarım parça parça. Order'ın eski kalesinde, Ash Keep'te duruyorlar."],
+		["Moth", "Güneydoğudaki yoldan git. Calder da oraya gidecektir."],
+	])
+	await say(lines)
 	autosave()
 	main.touch.mode("world")
 	locked = false
@@ -203,9 +245,10 @@ func _moth_truth() -> void:
 		["", "BÖLÜM 2 BİTTİ. Devamı yakında: Bölüm 3, Gerçek."],
 		["", "Bağışlanan: %d   Öldürülen: %d   Düşme: %d" % [res.count("spared"), res.count("killed"), main.deaths]],
 		["", "Yan görev: %d/5" % quests_done()],
-		["", "Oynadığın için teşekkürler!"],
 	])
-	main.show_title()
+	black.queue_free()
+	main.music(music_name)
+	await _ch3_intro()
 
 func prologue() -> void:
 	locked = true
@@ -301,7 +344,9 @@ func interact(id: String) -> void:
 
 func _brenna() -> void:
 	var s: Dictionary = main.state
-	if not s.moth:
+	if flag("ch3"):
+		await say([["Brenna", "Ne olursa olsun evin yolu açık, kızım." if main.kills() <= 1 else "Ghorin hayatta olsaydı... Boş ver. Git işini bitir."]])
+	elif not s.moth:
 		await say([["Brenna", "Gece gece ne geziyorsun, küçük fenerci?"]])
 	elif not s.sword:
 		await say([
@@ -328,6 +373,9 @@ func _brenna() -> void:
 func _tom() -> void:
 	var q := int(flag("q_tom", 0))
 	var r := result("seeker")
+	if flag("ch3") and q >= 2:
+		await say([["Old Tom", "Sisten dönen olursa isimlerini sor. Belki tanırım." if main.kills() <= 1 else "Fenerin çok parlak. Elsie'yi de mi..."]])
+		return
 	if q == 0 and result("ringer") != "":
 		if busy_with() != "":
 			await say([["Old Tom", "Elin dolu görünüyor. Önce %s'e verdiğin sözü tut, sonra gel." % busy_with()]])
@@ -370,6 +418,8 @@ func _pip() -> void:
 	var q := int(flag("q_pip", 0))
 	if not main.state.moth:
 		await say([["Pip", "Uyuyamıyorum. Sis bu gece çite kadar geldi."]])
+	elif flag("ch3") and q >= 2:
+		await say([["Pip", "Moth'un kanadı mı yandı? Ona Pamuk'un atkısını ver!" if main.kills() <= 1 else "Annem artık sana yaklaşma diyor..."]])
 	elif q >= 2:
 		await say([["Pip", "Düğme burnunu geri diktim. Artık çok yakışıklı."]])
 	elif q == 0 and busy_with() != "":
@@ -391,7 +441,9 @@ func _pip() -> void:
 func _marta() -> void:
 	var q := int(flag("q_marta", 0))
 	var n := int(flag("mush1")) + int(flag("mush2")) + int(flag("mush3"))
-	if q >= 2:
+	if flag("ch3") and q >= 2:
+		await say([["Marta", "Dönünce sıcak çorba hazır. Söz." if main.kills() <= 1 else "Kapımı gece açmıyorum artık. Kusura bakma."]])
+	elif q >= 2:
 		await say([["Marta", "Çorbanın kokusunu duyan sise bile dönüp gelir."]])
 	elif q == 0 and busy_with() != "":
 		await say([["Marta", "%s'e söz vermişsin, yüzünden belli. Önce onu bitir, sonra konuşalım." % busy_with()]])

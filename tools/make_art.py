@@ -762,6 +762,143 @@ save(art(["..c..", "..c..", ".ccc.", "cwccc", "ccccc", ".ccc."]), "b_drop")
 save(art([".wwwww.", "wwwwwww", "wkkwkkw", "wkkwkkw", "wwwkwww", ".wwwww.", ".wkwkw."]), "b_skull")
 save(art([".w.", ".w.", ".w.", ".w.", ".w.", "aaa", ".B.", ".B."]), "b_sword")
 
+# ================= bölüm 3 =================
+def squire(d, freed, body, edge):
+    d.polygon([(36, 26), (50, 38), (50, 70), (22, 70), (22, 38)], fill=body, outline=edge)
+    d.ellipse([24, 8, 48, 34], fill=body, outline=edge); face(d, freed, 36, 21, "#ffd35a")
+    d.pieslice([22, 4, 50, 28], 180, 360, fill=rgba("#7d7890"), outline=edge)
+    d.polygon([(2, 34), (20, 34), (20, 50), (11, 62), (2, 50)], fill=rgba("#742c30") if not freed else rgba("#d84a4a"), outline=edge)
+    d.line([11, 40, 11, 54], fill=GOLD, width=2); d.line([6, 44, 16, 44], fill=GOLD, width=2)
+    d.line([60, 2, 56, 70], fill=rgba("#a07c5c"), width=3); d.polygon([(60, 0), (64, 12), (56, 11)], fill=rgba("#b9b4c2"), outline=K)
+enemy("squire", squire)
+
+def chronicler(d, freed, body, edge):
+    d.polygon([(36, 22), (56, 70), (16, 70)], fill=body, outline=edge)
+    d.ellipse([24, 6, 48, 32], fill=body, outline=edge); face(d, freed, 36, 19, "#8fd6ff")
+    for x in (28, 38):
+        d.ellipse([x, 15, x + 7, 22], outline=GOLD)
+    d.line([35, 18, 38, 18], fill=GOLD)
+    d.polygon([(14, 46), (36, 52), (58, 46), (58, 60), (36, 66), (14, 60)], fill=rgba("#e8dcc0"), outline=K)
+    d.line([36, 52, 36, 66], fill=K)
+    for y in (52, 56):
+        d.line([18, y, 32, y + 4], fill=rgba("#5a4038")); d.line([40, y + 4, 54, y], fill=rgba("#5a4038"))
+    d.line([60, 12, 50, 44], fill=W, width=2); d.polygon([(60, 12), (68, 2), (66, 18)], fill=W, outline=K)
+    for p in ((8, 20), (10, 34), (64, 36)):
+        d.ellipse([p[0], p[1], p[0] + 4, p[1] + 5], fill=rgba("#2b3a67") if not freed else GOLD)
+enemy("chronicler", chronicler)
+
+def mothe(d, freed, body, edge):
+    wing = rgba("#4a3a66") if not freed else rgba("#c4a8ff")
+    d.polygon([(34, 30), (0, 6), (4, 40), (18, 46), (6, 66), (34, 50)], fill=wing, outline=edge)
+    d.polygon([(38, 30), (71, 6), (68, 40), (54, 46), (66, 66), (38, 50)], fill=wing, outline=edge)
+    for x in (13, 59):
+        d.ellipse([x - 4, 22, x + 4, 30], fill=GOLD if freed else rgba("#ff8a3a"), outline=K)
+    d.polygon([(36, 26), (46, 70), (26, 70)], fill=body, outline=edge)
+    d.ellipse([26, 12, 46, 34], fill=body, outline=edge); face(d, freed, 36, 23, "#c4a8ff")
+    d.arc([18, 0, 36, 24], 200, 320, fill=edge, width=2); d.arc([36, 0, 54, 24], 220, 340, fill=edge, width=2)
+    d.rectangle([32, 48, 40, 58], fill=GOLD if freed else rgba("#2a2433"), outline=edge)
+enemy("mothe", mothe)
+
+def orsic(d, freed, body, edge):
+    d.polygon([(36, 18), (58, 32), (66, 71), (6, 71), (14, 32)], fill=body, outline=edge)
+    d.line([24, 34, 20, 70], fill=rgba("#742c30"), width=4); d.line([48, 34, 52, 70], fill=rgba("#742c30"), width=4)
+    d.ellipse([24, 8, 48, 34], fill=body, outline=edge); face(d, freed, 36, 20, "#ff9d2e")
+    d.polygon([(24, 12), (22, 0), (30, 6), (36, 0), (42, 6), (50, 0), (48, 12)], fill=GOLD, outline=K)
+    d.polygon([(27, 30), (45, 30), (42, 46), (36, 40), (30, 46)], fill=rgba("#b9b4c2") if not freed else W, outline=K)
+    d.ellipse([22, 44, 50, 70], fill=rgba("#ffb04a") if not freed else rgba("#fff3b8"), outline=K)
+    d.ellipse([29, 50, 43, 64], fill=rgba("#fffbe0"))
+    d.line([36, 44, 36, 70], fill=rgba("#a07c5c"), width=2); d.line([22, 57, 50, 57], fill=rgba("#a07c5c"), width=2)
+    if not freed:
+        for x, y in ((29, 52), (41, 62)):
+            d.point((x, y), fill=K); d.point((x + 3, y), fill=K); d.line([x, y + 3, x + 3, y + 3], fill=K)
+enemy("orsic", orsic)
+
+def calder3(d, freed, body, edge):
+    d.polygon([(36, 22), (60, 34), (64, 70), (8, 70), (12, 34)], fill=rgba("#742c30"), outline=edge)
+    d.rectangle([24, 28, 48, 54], fill=body, outline=edge); d.rectangle([27, 54, 34, 70], fill=body, outline=edge); d.rectangle([38, 54, 45, 70], fill=body, outline=edge)
+    d.ellipse([15, 26, 29, 40], fill=body, outline=edge); d.ellipse([43, 26, 57, 40], fill=body, outline=edge)
+    d.ellipse([25, 6, 47, 32], fill=body, outline=edge)
+    if freed:
+        face(d, True, 36, 20)
+    else:
+        d.rectangle([28, 16, 44, 22], fill=K); d.point((32, 19), fill=GOLD); d.point((40, 19), fill=GOLD)
+    d.polygon([(33, 0), (41, 0), (37, 9)], fill=rgba("#d84a4a"))
+    d.line([62, 4, 62, 58], fill=W, width=3); d.line([56, 46, 68, 46], fill=GOLD, width=3)
+    d.rectangle([3, 44, 13, 58], fill=GOLD if not freed else rgba("#4a4458"), outline=K); d.line([8, 32, 8, 44], fill=rgba("#7d7890"))
+enemy("calder3", calder3)
+
+character("ede", {"h": "a", "H": "A", "g": "a", "G": "A", "b": "a", "B": "A"})
+
+for v in range(3):
+    t = tile("#343148"); d = ImageDraw.Draw(t)
+    d.line([0, 0, 15, 0], fill=rgba("#27253a")); d.line([0, 8, 15, 8], fill=rgba("#27253a"))
+    d.line([4, 0, 4, 8], fill=rgba("#27253a")); d.line([11, 8, 11, 15], fill=rgba("#27253a"))
+    speckle(t, "#3e3b54", 4)
+    if v == 2:
+        d.line([6, 3, 9, 6], fill=rgba("#1c1a2a")); d.line([9, 6, 8, 12], fill=rgba("#1c1a2a"))
+    save(t, "stone%d" % v)
+for v in range(3):
+    t = tile("#4a1f2c"); speckle(t, "#5a2835", 8, 2); speckle(t, "#3b1824", 6); save(t, "carpet%d" % v)
+t = tile("#17141f"); speckle(t, "#1f1b2a", 8, 2); save(t, "kwall")
+t = tile("#514c68"); d = ImageDraw.Draw(t)
+for y in (0, 5, 10):
+    d.line([0, y, 15, y], fill=rgba("#2c2940"))
+    for x in ((3, 11) if y != 5 else (7, 15)):
+        d.line([x, y, x, y + 5], fill=rgba("#2c2940"))
+d.line([0, 15, 15, 15], fill=rgba("#15101c"))
+save(t, "kface")
+
+def banner(d):
+    d.line([1, 1, 14, 1], fill=rgba("#a07c5c"), width=2)
+    d.polygon([(3, 2), (12, 2), (12, 22), (8, 18), (3, 22)], fill=rgba("#742c30"), outline=K)
+    d.rectangle([6, 6, 9, 11], fill=GOLD); d.point((7, 4), fill=GOLD); d.line([5, 13, 10, 13], fill=GOLD)
+small(16, 24, "banner", banner)
+for f in range(2):
+    def fn(d, f=f):
+        d.polygon([(2, 9), (13, 9), (10, 14), (5, 14)], fill=rgba("#4a4458"), outline=K)
+        d.line([7, 14, 7, 23], fill=rgba("#4a4458"), width=2); d.line([3, 23, 12, 23], fill=rgba("#4a4458"))
+        d.polygon([(4, 9), (6, 2 + f * 2), (8, 6), (10, 1 + (1 - f) * 2), (12, 9)], fill=rgba("#ff9d2e"))
+        d.polygon([(6, 9), (8, 5 + f), (10, 9)], fill=rgba("#ffd35a"))
+    small(16, 24, "brazier%d" % f, fn)
+def cage(d):
+    d.arc([1, 1, 14, 14], 180, 360, fill=rgba("#7d7890"))
+    d.rectangle([5, 10, 10, 18], fill=rgba("#2a2433"), outline=K)
+    for x in (1, 5, 10, 14):
+        d.line([x, 6, x, 21], fill=rgba("#7d7890"))
+    d.rectangle([0, 21, 15, 23], fill=rgba("#4a4458"), outline=K)
+small(16, 24, "cage", cage)
+def book(d):
+    d.polygon([(1, 5), (7, 7), (14, 5), (14, 13), (7, 15), (1, 13)], fill=rgba("#e8dcc0"), outline=K)
+    d.line([7, 7, 7, 15], fill=K); d.line([3, 8, 5, 9], fill=rgba("#5a4038")); d.line([9, 9, 12, 8], fill=rgba("#5a4038"))
+small(16, 16, "book", book)
+def shard(d):
+    d.polygon([(7, 7), (1, 2), (2, 10), (7, 9)], fill=rgba("#c4a8ff"), outline=K)
+    d.polygon([(8, 7), (14, 2), (13, 10), (8, 9)], fill=rgba("#c4a8ff"), outline=K)
+    d.line([7, 5, 7, 12], fill=W, width=2); d.point((4, 5), fill=W); d.point((11, 5), fill=W); d.point((7, 1), fill=GOLD); d.point((13, 13), fill=GOLD)
+small(16, 16, "shard", shard)
+def cdoor(open_):
+    def fn(d):
+        d.rectangle([0, 0, 47, 39], fill=rgba("#514c68"), outline=K)
+        for y in range(5, 40, 7):
+            d.line([0, y, 47, y], fill=rgba("#2c2940"))
+        d.pieslice([8, 4, 39, 36], 180, 360, fill=rgba("#0b0912")); d.rectangle([8, 20, 39, 39], fill=rgba("#0b0912"))
+        if open_:
+            d.polygon([(18, 39), (22, 12), (26, 12), (30, 39)], fill=rgba("#c4a8ff")); d.line([24, 10, 24, 39], fill=W, width=2)
+        else:
+            for x in (13, 19, 25, 31, 36):
+                d.line([x, 8, x, 39], fill=rgba("#7d7890"), width=2)
+            d.line([9, 22, 38, 22], fill=rgba("#7d7890"), width=2); d.ellipse([20, 18, 27, 25], fill=GOLD, outline=K)
+    small(48, 40, "cdoor_open" if open_ else "cdoor", fn)
+cdoor(False); cdoor(True)
+
+save(art(["ww..........", ".wwwwaaaaaaa", "ww.........."]), "b_lance")
+save(art([".....w", "...www", ".wwaww", "wwaaw.", ".wwaw.", "...ww."]), "b_page")
+save(art(["cc...cc", "cccwccc", ".ccwcc.", "..cwc..", ".cc.cc.", ".c...c."]), "b_moth")
+save(art(["..o..", ".oyo.", "oywyo", ".oyo.", "..o.."]), "b_spark")
+for n in ("b_page", "b_moth"):
+    im = Image.open(os.path.join(OUT, n + ".png"))
+    save(im.resize((im.width * 2, im.height * 2), Image.NEAREST) if n == "b_page" else im, n)
+
 for n in ("b_pick", "b_feather"):
     im = Image.open(os.path.join(OUT, n + ".png"))
     save(im.resize((im.width * 2, im.height * 2), Image.NEAREST), n)

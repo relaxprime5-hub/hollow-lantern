@@ -22,7 +22,11 @@ func _ready() -> void:
 func _lines() -> Array:
 	var n: int = main.deaths
 	var out: Array = []
-	if n <= 1:
+	if main.state.flags.get("ch2done", false):
+		out = [["Wren. Ben buradayım. Bu sefer adımı biliyorsun.", "Kalk. Ben kalkamadım, sen kalkabilirsin."],
+			["Düşmek ayıp değil. Orada kalmak beni bitirdi."],
+			["Kanatlarım yanık ama seni taşırım. Hadi."]][(n - 1) % 3].duplicate()
+	elif n <= 1:
 		out = ["Wren... Wren, beni duyuyor musun?", "Fener henüz sönmedi. Sen de sönme."]
 	elif n == 2:
 		out = ["Yine mi buradasın? Korkma. Karanlık sandığın kadar derin değil."]
@@ -42,6 +46,11 @@ func _lines() -> Array:
 		"marrow": "Aynadaki mermiyi de say. Ortada bekleme.",
 		"calder": "Onu yenmek zorunda değilsin. Yalnızca dayan.",
 		"calder2": "Onu yenmek zorunda değilsin. Yalnızca dayan.",
+		"squire": "Halkanın boşluğu nerede? Ona doğru yürü.",
+		"chronicler": "Mürekkep bir uçtan yazılır. Öbür uca kaç.",
+		"mothe": "O benim parçam. Güveleri peşinde döndür, düz kaçma.",
+		"orsic": "Calder'ın ışığından ayrılma.",
+		"calder3": "Kılıç sarkaç gibi döner. Ucunun altından geç.",
 	}
 	out.append(hints.get(killer, "Bir dahaki sefere biraz daha dikkat."))
 	out.append("Kalk, fenerci.")
@@ -109,7 +118,7 @@ func _draw() -> void:
 		draw_rect(Rect2(s.p, Vector2(3, 3)), Color("#ffd35a"))
 	if msg != "":
 		var a := 0.5 + sin(t * 2.0) * 0.1
-		draw_string(f, Vector2(0, 62), VOICE, HORIZONTAL_ALIGNMENT_CENTER, 320, 8, Color(1, 0.91, 0.66, a))
+		draw_string(f, Vector2(0, 62), "Moth" if main.state.flags.get("ch2done", false) else VOICE, HORIZONTAL_ALIGNMENT_CENTER, 320, 8, Color(1, 0.91, 0.66, a))
 		draw_multiline_string(f, Vector2(30, 82), msg.substr(0, int(shown)), HORIZONTAL_ALIGNMENT_LEFT, 260, 8, 4, Color("#f4f0e8"))
 		if shown >= msg.length() and int(t * 2) % 2 == 0:
 			draw_rect(Rect2(157, 140, 6, 3), Color("#ffd35a"))

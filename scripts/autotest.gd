@@ -45,6 +45,10 @@ func talk(shot_name := "") -> void:
 	while main.dialog.active and guard < 80:
 		if shot_name != "":
 			await wait(2.0); await shot(shot_name); shot_name = ""
+		if main.dialog.speaker == "Aldric":
+			await wait(1.0); await shot("citadel")
+		elif main.dialog.speaker == "Calder" and main.world != null and main.world.get("cdoor") != null:
+			await wait(1.0); await shot("calder_final")
 		await press("ok"); await wait(0.1); guard += 1
 
 func fight() -> void:
@@ -59,7 +63,7 @@ func fight() -> void:
 				await shot("battle_" + id)
 				main.state.hp = 20
 				turns += 1
-				if id.begins_with("calder") or die_next:
+				if b.e.has("survive") or die_next:
 					await _menu(0)
 				elif route == "kill":
 					await _menu(0)
@@ -359,12 +363,45 @@ func chapter2() -> void:
 	await shot("swamp_cross")
 	await go(Vector2(88, 260)); await settle()
 	check(main.state.results.has("marrow"), "Marrow bitti")
+	await wait(2.0); await settle()
+	check(flag("ch2done") and flag("ch3"), "bölüm 3 başladı")
+	await chapter3()
+
+func chapter3() -> void:
+	await go(Vector2(672, 346)); await settle()
+	check(main.state.map == "keep", "kaleye girildi")
+	await shot("keep_entry")
+	await use("ede")
+	await use("save")
+	await shot("keep_hall")
+	await use("shard1")
+	await go(Vector2(88, 300)); await settle()
+	check(main.state.results.has("squire"), "Squire bitti")
+	await use("shard2")
+	await go(Vector2(616, 300)); await settle()
+	check(main.state.results.has("chronicler"), "Chronicler bitti")
+	await use("shard3")
+	await use("book")
+	await use("ede")
+	check(flag("q_ede", 0) == 2, "Ede görevi")
+	await use("save")
+	await go(Vector2(352, 436)); await settle()
+	check(main.state.results.has("mothe"), "Mothe bitti")
+	await shot("keep_chapel")
+	await use("save")
+	var w: Node = main.world
+	await go(Vector2(352, 560))
 	var guard := 0
-	while main.world != null and guard < 100:
+	while main.world != null and guard < 300:
 		guard += 1
-		if main.dialog.active:
-			if main.dialog.text.begins_with("Yan görev"):
-				await wait(2.0); await shot("end_card")
+		if main.battle != null:
+			await fight()
+		elif main.dialog.active:
+			if main.dialog.speaker == "Calder":
+				await wait(1.0); await shot("calder_final")
+			if main.dialog.speaker == "Aldric":
+				await wait(1.0); await shot("citadel")
 			await press("ok")
 		await wait(0.3)
-	check(main.world == null, "bölüm 2 sonu, başlığa dönüldü")
+	var boss := "orsic" if route == "spare" else "calder3"
+	check(main.world == null, "bölüm 3 sonu, başlığa dönüldü (%s)" % boss)

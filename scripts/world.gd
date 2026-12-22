@@ -29,6 +29,7 @@ var camera: Camera2D
 var t := 0.0
 var fires: Array[Sprite2D] = []
 var stones: Array[Sprite2D] = []
+var braziers: Array[Sprite2D] = []
 var barriers := {}         # id -> [[sprite, rect]]
 var glows: Array[Sprite2D] = []
 var fogs: Array = []
@@ -173,6 +174,16 @@ func _campfire(at: Vector2) -> void:
 	var fire := _obj("fire0", at, 14, 8, "fire")
 	fires.append(fire); _glow(at + Vector2(0, -8), 1.0)
 
+## Yatay engel (kapı parmaklığı).
+func _barrier_row(id: String, art: String, y: int, from_x: int, to_x: int) -> void:
+	barriers[id] = []
+	for x in range(from_x, to_x + 1):
+		var p := Vector2((x + 0.5) * TS, (y + 1) * TS)
+		var s := _sprite(art, p)
+		var r := Rect2(p.x - 8, p.y - 16, 16, 16)
+		_solid(r)
+		barriers[id].append([s, r])
+
 ## Koşul sağlanınca kalkan engel (diken, moloz, kök).
 func _barrier(id: String, art: String, x: int, from_y: int, to_y: int) -> void:
 	barriers[id] = []
@@ -302,6 +313,8 @@ func _process(delta: float) -> void:
 	camera.position = pos.round()
 	for f in fires:
 		f.texture = tex("fire%d" % (int(t * 6) % 2))
+	for br in braziers:
+		br.texture = tex("brazier%d" % (int(t * 5) % 2))
 	for st in stones:
 		st.texture = tex("save%d" % (int(t * 2.5) % 2))
 	for i in glows.size():
@@ -344,6 +357,7 @@ func _save_line() -> String:
 		"forest": "Ağaçların arasında tek sıcak ışık. Bu seni kararlılıkla dolduruyor.",
 		"mine": "Uzaktan kazma sesleri. Taşın ışığı yine de titremiyor.",
 		"swamp": "Kurbağalar sustu. Fener taşı suya altın bir yol çiziyor.",
+		"keep": "Order'ın taşlarının arasında bir tanesi hâlâ temiz yanıyor.",
 	}[main.state.map]
 
 # ---------- hikâye yardımcıları ----------
@@ -395,10 +409,12 @@ func journal() -> Array:
 		q.append(["Dunna: kardeşinin miğferi", f.q_dunna >= 2])
 	if f.get("q_nib", 0) > 0:
 		q.append(["Nib: kurbağa Lokum'u bul", f.q_nib >= 2])
+	if f.get("q_ede", 0) > 0:
+		q.append(["Ede: isim defteri", f.q_ede >= 2])
 	q.push_front([goal(), false])
 	return q
 
-const QUEST_GIVERS := {"q_pip": "Pip", "q_marta": "Marta", "q_tom": "Tom", "q_dunna": "Dunna", "q_nib": "Nib"}
+const QUEST_GIVERS := {"q_pip": "Pip", "q_marta": "Marta", "q_tom": "Tom", "q_dunna": "Dunna", "q_nib": "Nib", "q_ede": "Ede"}
 
 ## Aynı anda tek yan görev: süren görevin sahibinin adı, yoksa "".
 func busy_with() -> String:
@@ -409,7 +425,7 @@ func busy_with() -> String:
 
 func quests_done() -> int:
 	var n := 0
-	for k in ["q_pip", "q_marta", "q_tom", "q_dunna", "q_nib"]:
+	for k in QUEST_GIVERS:
 		if int(flag(k, 0)) >= 2:
 			n += 1
 	return n

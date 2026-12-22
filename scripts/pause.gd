@@ -87,7 +87,7 @@ func _draw_menu() -> void:
 			canvas.draw_multiline_string(f, Vector2(160, y), "- " + q[0], HORIZONTAL_ALIGNMENT_LEFT, 152, 8, 3, W)
 			y += f.get_multiline_string_size("- " + q[0], HORIZONTAL_ALIGNMENT_LEFT, 152, 8).y + 4
 		if done > 0:
-			canvas.draw_string(f, Vector2(160, y), "Biten: %d/5" % done, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, G)
+			canvas.draw_string(f, Vector2(160, y), "Biten: %d/6" % done, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, G)
 	for i in 3:
 		var r := _rect(i)
 		canvas.draw_rect(r, Color("#2a1c10") if i == sel else Color("#0b0912"))
