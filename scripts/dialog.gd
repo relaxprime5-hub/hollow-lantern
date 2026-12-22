@@ -14,7 +14,7 @@ var options: Array = []
 var sel := 0
 var opened_at := 0
 var epoch := 0
-const SPEAKER_COLORS := {"Wren": "#8fd6b8", "Brenna": "#f0a060", "Moth": "#c4a8ff", "Old Tom": "#9fb4f0", "Pip": "#f08a86", "Marta": "#f2c27a", "Calder": "#ff7a70", "Lyra": "#ffe9a8"}
+const SPEAKER_COLORS := {"Wren": "#8fd6b8", "Brenna": "#f0a060", "Moth": "#c4a8ff", "Old Tom": "#9fb4f0", "Pip": "#f08a86", "Marta": "#f2c27a", "Calder": "#ff7a70", "Ghorin": "#ffb04a", "Dunna": "#e8a070", "Marrow": "#8fe08a", "Nib": "#8fd6ff", "Ferryman": "#9fb4f0", "Lyra": "#ffe9a8"}
 
 func _ready() -> void:
 	layer = 40

@@ -7,6 +7,7 @@ var out := OS.get_environment("SHOTS")
 var route := "spare"
 var fails := 0
 var shots := {}
+var die_next := false
 
 func _ready() -> void:
 	main = get_parent()
@@ -58,7 +59,7 @@ func fight() -> void:
 				await shot("battle_" + id)
 				main.state.hp = 20
 				turns += 1
-				if id == "calder":
+				if id.begins_with("calder") or die_next:
 					await _menu(0)
 				elif route == "kill":
 					await _menu(0)
@@ -88,9 +89,24 @@ func fight() -> void:
 			"text":
 				await press("ok")
 			"dodge":
-				if b.dodge_t < b.e.time - 2.2:
+				if die_next:
+					await wait(0.4)
+					if b.phase == "dodge":
+						main.state.hp = 1; b.inv = 0.0; b._hurt()
+				elif b.dodge_t < b.e.time - 2.2:
 					await shot("dodge_%s_%s" % [id, b.pattern])
 		await wait(0.05)
+
+func die_screen() -> void:
+	die_next = false
+	var guard := 0
+	while main.gameover != null and guard < 200:
+		guard += 1
+		if main.gameover.msg != "" and main.gameover.shown >= main.gameover.msg.length():
+			await shot("gameover")
+		await press("ok")
+		await wait(0.25)
+	await wait(1.0)
 
 func _menu(i: int) -> void:
 	var b: Node = main.battle
@@ -134,6 +150,8 @@ func go(to: Vector2) -> bool:
 	var last := Vector2.ZERO
 	while guard < 6000:
 		guard += 1
+		if main.gameover != null:
+			_release(); await die_screen(); path.clear(); continue
 		if main.battle != null:
 			_release(); await fight(); path.clear(); continue
 		if main.dialog.active:
@@ -175,7 +193,7 @@ func go(to: Vector2) -> bool:
 func use(id: String, shot_name := "") -> void:
 	var th := {}
 	for x in main.world.things:
-		if x.id == id:
+		if x.id == id and (th.is_empty() or x.pos.distance_to(main.world.pos) < th.pos.distance_to(main.world.pos)):
 			th = x
 	if th.is_empty():
 		check(false, "nesne yok: " + id)
@@ -196,7 +214,9 @@ func settle() -> void:
 	var guard := 0
 	while guard < 200:
 		guard += 1
-		if main.battle != null:
+		if main.gameover != null:
+			await die_screen()
+		elif main.battle != null:
 			await fight()
 		elif main.dialog.active:
 			await talk()
@@ -225,14 +245,14 @@ func _run() -> void:
 	check(main.state.sword, "kılıç alındı")
 	await use("marta")
 	await use("pip")
-	check(flag("q_marta", 0) == 1 and flag("q_pip", 0) == 1, "görevler alındı")
+	check(flag("q_marta", 0) == 1 and flag("q_pip", 0) == 0, "aynı anda tek görev")
 	await press("pause"); await wait(0.3); await shot("pause"); check(main.pause.visible, "duraklatma açıldı"); await press("pause")
 	check(not main.pause.visible, "duraklatma kapandı")
-	await use("fire")
+	await use("save")
 	await go(Vector2(590, 172)); await settle()
 	check(main.state.results.has("ringer"), "Bell Ringer bitti")
 	await use("tom")
-	check(flag("q_tom", 0) == 1, "Tom görevi alındı")
+	check(flag("q_tom", 0) == 0, "Tom sırasını bekliyor")
 	await go(Vector2(764, 176)); await settle()
 	check(main.state.map == "forest", "ormana geçildi")
 	await shot("forest_entry")
@@ -245,6 +265,11 @@ func _run() -> void:
 	await press("ok"); await wait(2.0); await settle()
 	check(main.world != null and main.state.map == "forest" and main.state.sword, "kayıttan devam")
 	await use("mush1")
+	await use("save")
+	die_next = true
+	await go(Vector2(352, 120)); await settle()
+	check(main.deaths == 1 and main.gameover == null, "ölüm ekranı ve kayda dönüş")
+	check(main.state.map == "forest" and main.state.hp == 20 and not main.state.results.has("seamstress") and flag("mush1"), "kayıt noktasından devam")
 	await go(Vector2(352, 120)); await settle()
 	check(main.state.results.has("seamstress"), "Seamstress bitti")
 	await shot("forest_north")
@@ -259,12 +284,16 @@ func _run() -> void:
 	await use("chest")
 	check(flag("whistle") and flag("secret"), "gizli patika ve düdük")
 	await use("grave", "grave")
-	await use("fire")
+	await use("save")
 	await go(Vector2(840, 292)); await settle()
 	check(main.state.results.has("hunter"), "Old Hunter bitti")
 	await wait(2.0); await settle()
 	check(flag("letter") and main.state.map == "village", "mektupla köye dönüldü")
-	await use("pip"); await use("marta"); await use("tom")
+	await use("marta")
+	check(flag("q_marta", 0) == 2, "Marta teslim")
+	await use("tom")
+	check(flag("q_tom", 0) == 2, "Tom: al ve teslim et")
+	await use("pip")
 	check(main.world.quests_done() == 3, "3 yan görev tamam " + str(main.state.flags))
 	await shot("village_back")
 	var expect := "spared" if route == "spare" else "killed"
@@ -273,16 +302,69 @@ func _run() -> void:
 	# final
 	var spot := Vector2(264, 154)
 	await go(spot); await press("up"); await press("ok"); await wait(0.5)
+	await wait(0.5)
 	var guard := 0
-	while main.world != null and guard < 100:
+	while (main.dialog.active or main.world.locked) and guard < 150:
 		guard += 1
 		if main.dialog.active:
 			if main.dialog.speaker == "Lyra":
 				await wait(1.0); await shot("lyra")
+			await press("ok")
+		await wait(0.3)
+	check(flag("done") and flag("ch2"), "bölüm 2 başladı")
+	await shot("ch2_village")
+	await chapter2()
+	print("SONUC: %d hata" % fails)
+	get_tree().quit(1 if fails else 0)
+
+func chapter2() -> void:
+	# Emberpeak
+	await go(Vector2(336, 70)); await settle()
+	check(main.state.map == "mine", "madene girildi")
+	await shot("mine_entry")
+	await use("dunna")
+	await use("save")
+	await go(Vector2(528, 262)); await settle()
+	check(main.state.results.has("bellows"), "Bellows bitti")
+	await shot("mine_forge")
+	await go(Vector2(288, 90)); await settle()
+	check(main.state.results.has("canary"), "Canary bitti")
+	await use("helmet")
+	await use("dunna")
+	check(flag("q_dunna", 0) == 2, "Dunna görevi")
+	await use("plate")
+	await use("save")
+	await shot("mine_mid")
+	await go(Vector2(800, 248)); await settle()
+	await wait(2.0); await settle()
+	check(main.state.results.has("ghorin"), "Ghorin bitti")
+	check(main.state.map == "village" and main.state.results.has("calder2"), "köye dönüş ve Calder 2")
+	await shot("village_mid")
+	# Drownmire
+	await go(Vector2(4, 176)); await settle()
+	check(main.state.map == "swamp", "bataklığa girildi")
+	await shot("swamp_entry")
+	await use("nib")
+	await use("lamp1")
+	await use("save")
+	await go(Vector2(392, 262)); await settle()
+	check(main.state.results.has("ferryman"), "Ferryman bitti")
+	await shot("swamp_mid")
+	await use("lamp2")
+	await use("frog")
+	await use("lamp3")
+	await use("nib")
+	check(flag("q_nib", 0) == 2, "Nib görevi")
+	await use("save")
+	await shot("swamp_cross")
+	await go(Vector2(88, 260)); await settle()
+	check(main.state.results.has("marrow"), "Marrow bitti")
+	var guard := 0
+	while main.world != null and guard < 100:
+		guard += 1
+		if main.dialog.active:
 			if main.dialog.text.begins_with("Yan görev"):
 				await wait(2.0); await shot("end_card")
 			await press("ok")
 		await wait(0.3)
-	check(main.world == null, "demo sonu, başlığa dönüldü")
-	print("SONUC: %d hata" % fails)
-	get_tree().quit(1 if fails else 0)
+	check(main.world == null, "bölüm 2 sonu, başlığa dönüldü")

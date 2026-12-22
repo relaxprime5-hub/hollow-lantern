@@ -79,10 +79,15 @@ func _draw_menu() -> void:
 	y = 36.0
 	if main.world != null or main.battle != null:
 		var w: Node = main.world
+		var done := 0
 		for q in (w.journal() if w else []):
-			var col: Color = G if q[1] else W
-			canvas.draw_multiline_string(f, Vector2(160, y), ("x " if q[1] else "- ") + q[0], HORIZONTAL_ALIGNMENT_LEFT, 152, 8, 3, col)
-			y += f.get_multiline_string_size(("x " if q[1] else "- ") + q[0], HORIZONTAL_ALIGNMENT_LEFT, 152, 8).y + 4
+			if q[1]:
+				done += 1
+				continue
+			canvas.draw_multiline_string(f, Vector2(160, y), "- " + q[0], HORIZONTAL_ALIGNMENT_LEFT, 152, 8, 3, W)
+			y += f.get_multiline_string_size("- " + q[0], HORIZONTAL_ALIGNMENT_LEFT, 152, 8).y + 4
+		if done > 0:
+			canvas.draw_string(f, Vector2(160, y), "Biten: %d/5" % done, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, G)
 	for i in 3:
 		var r := _rect(i)
 		canvas.draw_rect(r, Color("#2a1c10") if i == sel else Color("#0b0912"))

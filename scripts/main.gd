@@ -2,6 +2,7 @@ extends Node
 ## Oyunun kökü: durum, ses, harita geçişleri, kayıt, duraklatma.
 
 const SAVE := "user://save2.json"
+const CHECKPOINT := "user://checkpoint.json"
 const OPTS := "user://options.cfg"
 const BASE := Vector2(320, 180)
 var FONT: FontVariation
@@ -10,7 +11,10 @@ const Battle := preload("res://scripts/battle.gd")
 const Title := preload("res://scripts/title.gd")
 const Touch := preload("res://scripts/touch.gd")
 const Pause := preload("res://scripts/pause.gd")
-const MAPS := {"village": "res://scripts/maps/village.gd", "forest": "res://scripts/maps/forest.gd"}
+const GameOver := preload("res://scripts/gameover.gd")
+const Data := preload("res://scripts/data.gd")
+const MAPS := {"village": "res://scripts/maps/village.gd", "forest": "res://scripts/maps/forest.gd",
+	"mine": "res://scripts/maps/mine.gd", "swamp": "res://scripts/maps/swamp.gd"}
 
 var state := {}
 var dialog: CanvasLayer
@@ -23,6 +27,8 @@ var fader: ColorRect
 var music_player: AudioStreamPlayer
 var current_music := ""
 var sounds := {}
+var deaths := 0
+var gameover: Node
 var safe := Vector2.ZERO   # (sol, sağ) çentik payı, oyun pikseli
 
 func off() -> Vector2:
@@ -118,12 +124,12 @@ func _notification(what: int) -> void:
 func toggle_pause() -> void:
 	if pause.visible:
 		pause.close()
-	elif world != null or battle != null:
+	elif gameover == null and (world != null or battle != null):
 		pause.open()
 
 func reset_state() -> void:
 	state = {"sword": false, "moth": false, "hp": 20, "items": {"bread": 2}, "flags": {}, "results": {},
-		"map": "village", "x": 88.0, "y": 150.0}
+		"map": "village", "x": 88.0, "y": 150.0, "deaths": 0}
 
 func kills() -> int:
 	return state.results.values().count("killed")
@@ -156,6 +162,7 @@ func _clear_stage() -> void:
 		c.queue_free()
 	world = null
 	battle = null
+	gameover = null
 
 func show_title() -> void:
 	touch.mode("none")
@@ -185,8 +192,10 @@ func go_map(map: String, at: Vector2) -> void:
 
 func new_game() -> void:
 	reset_state()
+	deaths = 0
 	await fade(1.0)
 	music("")
+	save_checkpoint(Vector2(state.x, state.y))
 	var w := _load_map("village", Vector2(state.x, state.y))
 	w.locked = true
 	await fade(0.0, 0.1)
@@ -195,6 +204,8 @@ func new_game() -> void:
 func continue_game() -> void:
 	if not load_game():
 		new_game(); return
+	if not FileAccess.file_exists(CHECKPOINT):
+		_write(CHECKPOINT)
 	await fade(1.0)
 	var w := _load_map(state.map, Vector2(state.x, state.y))
 	music(w.music_name)
@@ -207,7 +218,7 @@ func start_battle(id: String) -> String:
 	for i in 3:
 		await fade(1.0, 0.08); await fade(0.0, 0.08)
 	await fade(1.0, 0.25)
-	music("battle")
+	music("bgm_" + Data.ENEMIES[id].music)
 	var w := world
 	w.set_active(false)
 	battle = Battle.new(); battle.main = self; battle.id = id
@@ -217,6 +228,9 @@ func start_battle(id: String) -> String:
 	await fade(0.0, 0.25)
 	var result: String = await battle.finished
 	touch.mode("none")
+	if result == "dead":
+		_game_over(id, battle.heart)
+		await w.never   # harita yeniden yüklenecek; bekleyen hikâye kodu burada biter
 	await fade(1.0, 0.5)
 	battle.queue_free()
 	battle = null
@@ -227,23 +241,59 @@ func start_battle(id: String) -> String:
 	await fade(0.0, 0.5)
 	return result
 
-func save_game() -> void:
-	var f := FileAccess.open(SAVE, FileAccess.WRITE)
+func _write(path: String) -> void:
+	var f := FileAccess.open(path, FileAccess.WRITE)
 	if f:
 		f.store_string(JSON.stringify(state))
+
+## Otomatik kayıt ("Devam Et" buradan sürer).
+func save_game() -> void:
+	_write(SAVE)
+
+## Kayıt noktası: ölünce buradan başlanır.
+func save_checkpoint(at: Vector2) -> void:
+	state.x = at.x; state.y = at.y
+	state.deaths = deaths
+	_write(CHECKPOINT)
+	_write(SAVE)
+
+func _game_over(id: String, heart_at: Vector2) -> void:
+	deaths += 1
+	var died_in: Node = battle
+	gameover = GameOver.new(); gameover.main = self; gameover.killer = id; gameover.from = heart_at
+	stage.add_child(gameover)
+	died_in.queue_free()
+	battle = null
+	await gameover.done
+	await fade(1.0, 0.6)
+	var keep := deaths
+	_read(CHECKPOINT)
+	deaths = keep
+	state.deaths = keep
+	state.hp = 20
+	var w := _load_map(state.map, Vector2(state.x, state.y))
+	save_game()
+	gameover = null
+	music(w.music_name)
+	await fade(0.0, 0.6)
+	touch.mode("world")
 
 func has_save() -> bool:
 	return FileAccess.file_exists(SAVE)
 
 func load_game() -> bool:
-	if not has_save():
+	return _read(SAVE)
+
+func _read(path: String) -> bool:
+	if not FileAccess.file_exists(path):
 		return false
-	var d = JSON.parse_string(FileAccess.get_file_as_string(SAVE))
+	var d = JSON.parse_string(FileAccess.get_file_as_string(path))
 	if typeof(d) != TYPE_DICTIONARY:
 		return false
 	reset_state()
 	state.merge(d, true)
 	state.hp = int(state.hp)
+	deaths = int(state.deaths)
 	for k in state.items:
 		state.items[k] = int(state.items[k])
 	return true

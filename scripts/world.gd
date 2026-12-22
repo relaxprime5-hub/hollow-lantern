@@ -1,4 +1,5 @@
 extends Node2D
+signal never   # ölüm sonrası bekleyen hikâye kodunu askıda tutar
 ## Haritaların ortak motoru: zemin, hareket, çarpışma, etkileşim, hikâye yardımcıları.
 ## Haritalar (scripts/maps/) build/interact/triggers/goal'u doldurur.
 
@@ -27,6 +28,8 @@ var player_glow: Sprite2D
 var camera: Camera2D
 var t := 0.0
 var fires: Array[Sprite2D] = []
+var stones: Array[Sprite2D] = []
+var barriers := {}         # id -> [[sprite, rect]]
 var glows: Array[Sprite2D] = []
 var fogs: Array = []
 var hud: CanvasLayer
@@ -79,14 +82,14 @@ func _bake_ground() -> void:
 	var images := {}
 	var has_water := false
 	for n in tiles.values():
-		if n.begins_with("water"):
+		if n in ["water0", "bog0", "lava0"]:
 			has_water = true
 	for f in (2 if has_water else 1):
 		var im := Image.create(MW * TS, MH * TS, false, Image.FORMAT_RGBA8)
 		for cell in tiles:
 			var n: String = tiles[cell]
-			if n == "water0" and f == 1:
-				n = "water1"
+			if f == 1 and n in ["water0", "bog0", "lava0"]:
+				n = n.replace("0", "1")
 			var dark := n.begins_with("*")
 			if not images.has(n):
 				var src: Image = tex(n.trim_prefix("*")).get_image()
@@ -161,9 +164,51 @@ func _glow(at: Vector2, scale_: float) -> Sprite2D:
 	add_child(g); glows.append(g)
 	return g
 
+## Kayıt noktası: canı doldurur; ölünce buradan başlanır.
+func _savepoint(at: Vector2) -> void:
+	var st := _obj("save0", at, 12, 6, "save")
+	stones.append(st); _glow(at + Vector2(0, -16), 0.9)
+
 func _campfire(at: Vector2) -> void:
 	var fire := _obj("fire0", at, 14, 8, "fire")
 	fires.append(fire); _glow(at + Vector2(0, -8), 1.0)
+
+## Koşul sağlanınca kalkan engel (diken, moloz, kök).
+func _barrier(id: String, art: String, x: int, from_y: int, to_y: int) -> void:
+	barriers[id] = []
+	for y in range(from_y, to_y + 1):
+		var p := Vector2((x + 0.5) * TS, (y + 1) * TS)
+		var s := _sprite(art, p)
+		var r := Rect2(p.x - 8, p.y - 16, 16, 16)
+		_solid(r)
+		barriers[id].append([s, r])
+
+func open_barrier(id: String) -> bool:
+	if not barriers.has(id):
+		return false
+	for b in barriers[id]:
+		b[0].queue_free()
+		_unsolid(b[1])
+	barriers.erase(id)
+	return true
+
+## OPEN dikdörtgenlerinden oda/yol haritası çıkarır; kalan hücreler duvar.
+func _carve(rects: Array, floor_tile: String, wall_tile: String, seed_: int) -> Dictionary:
+	var open := {}
+	for r in rects:
+		for y in range(r.position.y, r.end.y):
+			for x in range(r.position.x, r.end.x):
+				open[Vector2i(x, y)] = true
+	var rng := RandomNumberGenerator.new(); rng.seed = seed_
+	for y in MH:
+		for x in MW:
+			var c := Vector2i(x, y)
+			if open.has(c):
+				tiles[c] = floor_tile + str(2 if rng.randf() > 0.93 else 1 if rng.randf() > 0.75 else 0)
+			else:
+				cells[c] = true
+				tiles[c] = wall_tile
+	return open
 
 func _fog(x: float, alpha: float) -> void:
 	var f := TextureRect.new()
@@ -257,6 +302,8 @@ func _process(delta: float) -> void:
 	camera.position = pos.round()
 	for f in fires:
 		f.texture = tex("fire%d" % (int(t * 6) % 2))
+	for st in stones:
+		st.texture = tex("save%d" % (int(t * 2.5) % 2))
 	for i in glows.size():
 		glows[i].modulate.a = 0.85 + sin(t * 3.0 + i * 1.7) * 0.15
 	for f in fogs:
@@ -280,15 +327,24 @@ func _process(delta: float) -> void:
 func _do_interact(id: String) -> void:
 	locked = true
 	main.sfx("select")
-	if id == "fire":
+	if id == "save":
 		main.state.hp = 20
-		main.state.x = pos.x; main.state.y = pos.y
-		main.save_game()
-		main.sfx("heal")
-		await say([["", "Ateşin sıcaklığı içine işledi. HP doldu. Oyun kaydedildi."]])
+		main.save_checkpoint(pos)
+		main.sfx("spare")
+		await say([["", _save_line()], ["", "HP doldu. Oyun kaydedildi."]])
+	elif id == "fire":
+		await say([["", "Ateşin sıcaklığı parmaklarını çözdü."]])
 	else:
 		await interact(id)
 	locked = false
+
+func _save_line() -> String:
+	return {
+		"village": "Evinin yakınındaki fener taşı. Annen her akşam buna dokunurdu.",
+		"forest": "Ağaçların arasında tek sıcak ışık. Bu seni kararlılıkla dolduruyor.",
+		"mine": "Uzaktan kazma sesleri. Taşın ışığı yine de titremiyor.",
+		"swamp": "Kurbağalar sustu. Fener taşı suya altın bir yol çiziyor.",
+	}[main.state.map]
 
 # ---------- hikâye yardımcıları ----------
 func say(lines: Array) -> void:
@@ -335,12 +391,25 @@ func journal() -> Array:
 		q.append(["Marta: ışıklı mantar %d/3" % n, f.q_marta >= 2])
 	if f.get("q_tom", 0) > 0:
 		q.append(["Tom: Elsie'den bir iz", f.q_tom >= 2])
+	if f.get("q_dunna", 0) > 0:
+		q.append(["Dunna: kardeşinin miğferi", f.q_dunna >= 2])
+	if f.get("q_nib", 0) > 0:
+		q.append(["Nib: kurbağa Lokum'u bul", f.q_nib >= 2])
 	q.push_front([goal(), false])
 	return q
 
+const QUEST_GIVERS := {"q_pip": "Pip", "q_marta": "Marta", "q_tom": "Tom", "q_dunna": "Dunna", "q_nib": "Nib"}
+
+## Aynı anda tek yan görev: süren görevin sahibinin adı, yoksa "".
+func busy_with() -> String:
+	for k in QUEST_GIVERS:
+		if int(flag(k, 0)) == 1:
+			return QUEST_GIVERS[k]
+	return ""
+
 func quests_done() -> int:
 	var n := 0
-	for k in ["q_pip", "q_marta", "q_tom"]:
+	for k in ["q_pip", "q_marta", "q_tom", "q_dunna", "q_nib"]:
 		if int(flag(k, 0)) >= 2:
 			n += 1
 	return n

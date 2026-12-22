@@ -26,7 +26,8 @@ var aim_x := 0.0
 var box := Rect2(110, 82, 100, 60)
 var heart := Vector2(160, 110)
 var bullets: Array = []    # {p, v, k, a, ...}
-var hazards: Array = []    # {r, warn, live, col}
+var hazards: Array = []    # {r, warn, live, v} veya {c, rad, grow, warn, live, col}
+var shards: Array = []
 var inv := 0.0
 var dodge_t := 0.0
 var spawn_t := 0.0
@@ -44,7 +45,8 @@ func _ready() -> void:
 	rng.randomize()
 	e = Data.ENEMIES[id]
 	enemy_hp = e.hp
-	for n in ["heart", "b_bell", "b_note", "b_orb", "b_needle", "b_button", "b_acorn", "b_eye", "b_arrow", "b_hound"]:
+	for n in ["heart", "b_bell", "b_note", "b_orb", "b_needle", "b_button", "b_acorn", "b_eye", "b_arrow", "b_hound",
+			"b_ember", "b_feather", "b_pick", "b_rock", "b_drop", "b_skull", "b_sword", "minecart"]:
 		tex[n] = load("res://art/%s.png" % n)
 	tex["enemy"] = load("res://art/%s.png" % e.art)
 	tex["free"] = load("res://art/%s_free.png" % e.art) if ResourceLoader.exists("res://art/%s_free.png" % e.art) else tex["enemy"]
@@ -73,11 +75,8 @@ func _run() -> void:
 				await _rescue()
 				return
 		elif main.state.hp <= 0:
-			main.state.hp = MAX_HP
-			enemy_hp = e.hp
-			echo = 0; freed = false; turn = 0
-			await _text("Gözlerin karardı... Fener seni bırakmadı.")
-			await _text("Kalk, Wren. Bir daha dene.")
+			_finish("dead")
+			return
 
 func _finish(result: String) -> void:
 	over = true
@@ -250,8 +249,13 @@ func _bullet(k: String, p: Vector2, v: Vector2, extra := {}) -> void:
 	b.merge(extra, true)
 	bullets.append(b)
 
-func _hazard(r: Rect2, warn: float, live: float) -> void:
-	hazards.append({"r": r.intersection(box), "warn": warn, "live": live})
+func _hazard(r: Rect2, warn: float, live: float, v := Vector2.ZERO) -> void:
+	# v: hareketli tehlike (kürek, vagon); hareketliler kutuya kırpılmaz
+	hazards.append({"r": r.intersection(box) if v == Vector2.ZERO else r, "warn": warn, "live": live, "v": v})
+
+## Büyüyebilen daire tehlike (gaz bulutu, zehir birikintisi).
+func _cloud(c: Vector2, rad: float, grow: float, warn: float, live: float, col: Color) -> void:
+	hazards.append({"c": c, "rad": rad, "grow": grow, "warn": warn, "live": live, "col": col})
 
 func _spawn() -> void:
 	var s := _rage()
@@ -265,7 +269,7 @@ func _spawn() -> void:
 		"bells":
 			spawn_t = 0.42 / s
 			_bullet("b_bell", Vector2(rx, B.position.y - 8), Vector2(0, 46 * s), {"a": 26.0 * s})
-		"rings", "burst":
+		"rings":
 			spawn_t = 1.25 / s
 			var c := B.get_center()
 			var gap := rng.randi_range(0, 11)
@@ -315,6 +319,91 @@ func _spawn() -> void:
 		"hounds":
 			spawn_t = 1.0 / s
 			_bullet("b_hound", Vector2(sx, ry), Vector2(dir * 36, 0), {"home": 55.0 * s, "life": 2.4})
+		"beams":
+			spawn_t = 0.3 / s
+			var c := B.get_center()
+			for side in [0.0, PI]:
+				_bullet("b_orb", c, Vector2.from_angle(turn * 1.3 + float(e.time - dodge_t) * 1.7 + side) * 46 * s, {"life": 1.6})
+		"flames":
+			spawn_t = 0.55 / s
+			var col := clampf(heart.x + rng.randf_range(-20, 20), B.position.x + 7, B.end.x - 7)
+			_hazard(Rect2(col - 6, B.position.y + B.size.y * 0.3, 12, B.size.y * 0.7), 0.5, 0.45)
+		"embers":
+			spawn_t = 0.22 / s
+			_bullet("b_ember", Vector2(rx, B.end.y + 4), Vector2(0, -34 * s), {"wave": rng.randf() * TAU, "wx": 34.0, "life": 2.4})
+		"feathers":
+			spawn_t = 0.3 / s
+			_bullet("b_feather", Vector2(rx, B.position.y - 6), Vector2(0, 30 * s), {"wave": rng.randf() * TAU, "wx": 70.0})
+		"gas":
+			spawn_t = 0.85 / s
+			var c := heart if rng.randf() < 0.45 else Vector2(rx, ry)
+			_cloud(c, 5.0, 9.0 * s, 0.7, 1.3, Color("#7fcf5a"))
+		"picks":
+			spawn_t = 0.9 / s
+			var y := clampf(heart.y + rng.randf_range(-10, 10), B.position.y + 6, B.end.y - 6)
+			# gider, yavaşlar ve geri döner
+			_bullet("b_pick", Vector2(sx, y), Vector2(dir * 120, 0) * s, {"ax": -dir * 110.0 * s, "spin": 12.0 * dir, "life": 2.3 / s, "reach": 7.0})
+		"rockfall":
+			spawn_t = 0.95 / s
+			var col := clampf(heart.x + rng.randf_range(-8, 8), B.position.x + 8, B.end.x - 8)
+			_hazard(Rect2(col - 7, B.position.y, 14, B.size.y), 0.5, 0.0)
+			_bullet("b_rock", Vector2(col, B.position.y - 30), Vector2(0, 100 * s), {"delay": 0.5, "reach": 7.5, "shatter": true})
+		"carts":
+			spawn_t = 1.1 / s
+			var lane := clampi(int((heart.y - B.position.y) / (B.size.y / 3.0)), 0, 2)
+			if rng.randf() < 0.25:
+				lane = rng.randi_range(0, 2)
+			var lh := B.size.y / 3.0
+			var y := B.position.y + lane * lh
+			_hazard(Rect2(B.position.x, y + 2, B.size.x, lh - 4), 0.6, 0.0)
+			_hazard(Rect2(sx - 12 - 70 * dir, y + 4, 24, lh - 8), 0.6, 2.2, Vector2(150 * dir * s, 0))
+		"tide":
+			spawn_t = 1.0 / s
+			var gap := rng.randf_range(B.position.y + 14, B.end.y - 14)
+			var y := B.position.y + 3
+			while y < B.end.y:
+				if absf(y - gap) > 12:
+					_bullet("b_drop", Vector2(sx, y), Vector2(dir * 46 * s, 0))
+				y += 7.0
+		"oars":
+			spawn_t = 1.4 / s
+			var down := rng.randf() < 0.5
+			var w := B.size.x * 0.62
+			var x := B.position.x if heart.x < B.get_center().x else B.end.x - w
+			_hazard(Rect2(x, B.position.y, w, B.size.y), 0.45, 0.0)   # uyarı
+			_hazard(Rect2(x, B.position.y if down else B.end.y - 4, w, 4), 0.45, B.size.y / (52.0 * s), Vector2(0, (52.0 if down else -52.0) * s))
+		"whirl":
+			spawn_t = 0.16 / s
+			var a := float(e.time - dodge_t) * 3.4
+			_bullet("b_drop", B.get_center(), Vector2.from_angle(a) * 42 * s, {"life": 1.8, "delay": 0.0})
+		"skulls":
+			spawn_t = 1.5 / s
+			var c := heart
+			for i in 5:
+				var a := TAU * i / 5.0 + t
+				_bullet("b_skull", c + Vector2.from_angle(a) * 34, Vector2.ZERO, {"orbit": c, "ang": a, "rad": 34.0, "shrink": 17.0 * s, "life": 1.9, "reach": 5.5})
+		"mirror":
+			spawn_t = 0.55 / s
+			var y := clampf(heart.y + rng.randf_range(-16, 16), B.position.y + 4, B.end.y - 4)
+			var my := B.get_center().y * 2 - y
+			_bullet("b_orb", Vector2(B.position.x - 8, y), Vector2(44 * s, 0))
+			_bullet("b_orb", Vector2(B.end.x + 8, my), Vector2(-44 * s, 0))
+		"puddles":
+			spawn_t = 0.7 / s
+			var c := heart if rng.randf() < 0.55 else Vector2(rx, ry)
+			_cloud(c, 4.0, 14.0 * s, 0.65, 0.9, Color("#b060d0"))
+			if rng.randf() < 0.5:
+				_bullet("b_skull", Vector2(sx, ry), Vector2(dir * 30 * s, 0))
+		"cross":
+			spawn_t = 1.0 / s
+			var x := clampf(heart.x, B.position.x + 7, B.end.x - 7)
+			var y := clampf(heart.y, B.position.y + 7, B.end.y - 7)
+			_hazard(Rect2(x - 6, B.position.y, 12, B.size.y), 0.55, 0.2)
+			_hazard(Rect2(B.position.x, y - 6, B.size.x, 12), 0.55, 0.2)
+		"rain":
+			spawn_t = 0.24 / s
+			var slant := sin(float(e.time - dodge_t) * 1.4) * 40.0
+			_bullet("b_sword", Vector2(rng.randf_range(B.position.x - 20, B.end.x + 20), B.position.y - 10), Vector2(slant, 92 * s))
 		"slash":
 			spawn_t = 0.8 / s
 			if rng.randf() < 0.5:
@@ -344,19 +433,37 @@ func _dodge(delta: float) -> void:
 			h.warn -= delta
 		else:
 			h.live -= delta
-			if h.live > 0 and inv <= 0 and h.r.grow(1).has_point(heart):
+			var hit := false
+			if h.has("c"):
+				h.rad += h.grow * delta
+				hit = heart.distance_to(h.c) < h.rad
+			else:
+				h.r.position += h.v * delta
+				hit = h.r.grow(1).has_point(heart) and box.has_point(heart)
+			if h.live > 0 and inv <= 0 and hit:
 				_hurt()
+	bullets.append_array(shards)
+	shards.clear()
 	for b in bullets:
 		if b.get("delay", 0.0) > 0:
 			b.delay -= delta
 			continue
 		b.v.y += b.a * delta
+		if b.has("ax"):
+			b.v.x += b.ax * delta
+		if b.has("orbit"):
+			b.ang += 1.6 * delta
+			b.rad = maxf(0.0, b.rad - b.shrink * delta)
+			b.p = b.orbit + Vector2.from_angle(b.ang) * b.rad
 		if b.has("home"):
 			b.v = b.v.move_toward((heart - b.p).normalized() * 40.0, b.home * delta)
 		b.p += b.v * delta
 		if b.has("wave"):
 			b.wave += delta * 5.0
-			b.p.y += sin(b.wave) * 26.0 * delta
+			if b.has("wx"):
+				b.p.x += sin(b.wave) * b.wx * delta
+			else:
+				b.p.y += sin(b.wave) * 26.0 * delta
 		if b.has("bounce"):
 			if b.p.x < box.position.x + 3 or b.p.x > box.end.x - 3:
 				b.v.x = -b.v.x; b.p.x = clampf(b.p.x, box.position.x + 3, box.end.x - 3)
@@ -366,10 +473,15 @@ func _dodge(delta: float) -> void:
 				b.v.y = absf(b.v.y); b.p.y = box.position.y + 3
 		if b.has("life"):
 			b.life -= delta
-		var reach := 6.0 if b.k == "b_hound" else 5.0
+		var reach: float = b.get("reach", 6.0 if b.k == "b_hound" else 5.0)
 		if inv <= 0 and b.p.distance_to(heart) < reach:
 			_hurt()
+		if b.has("shatter") and b.p.y > box.end.y - 6:
+			b["life"] = 0.0
+			for i in [-1, 1]:
+				shards.append({"p": b.p, "v": Vector2(i * 42, -30), "k": "b_drop", "a": 90.0, "life": 0.8})
 	hazards = hazards.filter(func(h): return h.warn > 0 or h.live > 0)
+	bullets = bullets.filter(func(b): return b.get("life", 1.0) > 0)
 	bullets = bullets.filter(func(b): return b.get("life", 1.0) > 0 and Rect2(30, 20, 260, 180).has_point(b.p))
 
 # ---------- döngü ----------
@@ -474,7 +586,20 @@ func _draw() -> void:
 		draw_rect(r, Color.BLACK)
 		draw_rect(r.grow(1), W, false, 2)
 		for h in hazards:
-			if h.warn > 0:
+			if h.has("c"):
+				if h.warn > 0:
+					draw_arc(h.c, h.rad + 3, 0, TAU, 20, Color(h.col, 1.0 if int(t * 12) % 2 == 0 else 0.4), 1.0)
+				else:
+					draw_circle(h.c, h.rad, Color(h.col, 0.75))
+			elif h.v != Vector2.ZERO:
+				if h.warn <= 0:
+					var vis: Rect2 = h.r.intersection(box)
+					if vis.has_area():
+						if h.v.x != 0:
+							draw_texture_rect(tex["minecart"], h.r.grow(2), false)
+						else:
+							draw_rect(vis, Color("#c8a070"))
+			elif h.warn > 0:
 				if int(t * 12) % 2 == 0:
 					draw_rect(h.r, Color(1, 0.35, 0.3, 1.0), false, 1)
 				draw_rect(h.r, Color(1, 0.3, 0.3, 0.38))
@@ -487,7 +612,11 @@ func _draw() -> void:
 				continue
 			var tx: Texture2D = tex[b.k]
 			var at: Vector2 = (b.p - tx.get_size() / 2).round()
-			if b.get("flip", false):
+			if b.has("spin"):
+				draw_set_transform(b.p, t * b.spin)
+				draw_texture(tx, -tx.get_size() / 2)
+				draw_set_transform(Vector2.ZERO)
+			elif b.get("flip", false):
 				draw_texture_rect(tx, Rect2(at, Vector2(-tx.get_width(), tx.get_height())), false)
 			else:
 				draw_texture(tx, at)

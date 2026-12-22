@@ -22,7 +22,7 @@ var cover: Array = []      # gizli patikayı örten ağaçlar
 
 func build() -> void:
 	MW = 60; MH = 36
-	music_name = "village"
+	music_name = "forest"
 	night_color = Color(0.68, 0.74, 0.96)
 	var open := {}
 	for r in OPEN:
@@ -99,8 +99,10 @@ func _at(x: float, y: float) -> Vector2:
 
 func _contents() -> void:
 	_obj("sign", _at(5, 17), 12, 6, "sign")
-	_campfire(_at(10, 16))
-	_campfire(_at(38, 15.5))
+	_savepoint(_at(10, 16))
+	_savepoint(_at(38, 15.5))
+	_savepoint(_at(44.5, 17))
+	_campfire(_at(13, 20))
 	for p in [_at(7, 14.5), _at(14, 22), _at(31, 14.5), _at(47, 13)]:
 		_obj("lamp", p, 6, 4); _glow(p + Vector2(0, -18), 0.7)
 	for m in [["mush1", _at(13, 4.5)], ["mush2", _at(11, 33)], ["mush3", _at(29.5, 14.5)]]:

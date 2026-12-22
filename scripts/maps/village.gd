@@ -2,6 +2,7 @@ extends "res://scripts/world.gd"
 ## Lowmarsh köyü.
 
 var egate: Sprite2D
+const GATE_SOLID := Rect2(312, 54, 48, 14)
 
 func build() -> void:
 	MW = 48; MH = 22
@@ -10,7 +11,7 @@ func build() -> void:
 		for x in MW:
 			var r := rng.randf()
 			tiles[Vector2i(x, y)] = "grass2" if r > 0.95 else "grass1" if r > 0.8 else "grass0"
-	for rect in [Rect2i(3, 10, 45, 2), Rect2i(5, 8, 2, 2), Rect2i(14, 7, 2, 3), Rect2i(25, 8, 2, 2), Rect2i(16, 12, 2, 3), Rect2i(20, 4, 2, 6)]:
+	for rect in [Rect2i(0, 10, 48, 2), Rect2i(5, 8, 2, 2), Rect2i(14, 7, 2, 3), Rect2i(25, 8, 2, 2), Rect2i(16, 12, 2, 3), Rect2i(20, 4, 2, 6)]:
 		for y in range(rect.position.y, rect.end.y):
 			for x in range(rect.position.x, rect.end.x):
 				tiles[Vector2i(x, y)] = "path"
@@ -33,11 +34,15 @@ func _objects() -> void:
 	_obj("anvil", Vector2(284, 130), 14, 8, "anvil")
 	_obj("well", Vector2(330, 236), 30, 14, "well")
 	_obj("sign", Vector2(504, 156), 12, 6, "sign")
-	egate = _obj("egate_open" if flag("done") else "egate", Vector2(336, 68), 48, 14, "egate")
+	if flag("done"):
+		egate = _sprite("egate_open", Vector2(336, 68))
+	else:
+		egate = _obj("egate", Vector2(336, 68), 48, 14, "egate")
 	for p in [Vector2(130, 156), Vector2(296, 156), Vector2(456, 156), Vector2(304, 210), Vector2(548, 156), Vector2(308, 78), Vector2(364, 78)]:
 		_obj("lamp", p, 6, 4)
 		_glow(p + Vector2(0, -18), 0.8)
-	_campfire(Vector2(536, 214))
+	_savepoint(Vector2(536, 214))
+	_savepoint(Vector2(140, 192))
 	var gx := 37 * TS
 	for y in range(1, MH - 1):
 		if y != 10 and y != 11:
@@ -68,11 +73,22 @@ func _objects() -> void:
 	_npc("tom_npc", Vector2(366, 232), "tom")
 	_npc("child", Vector2(196, 190), "pip")
 	_npc("marta", Vector2(196, 270), "marta")
+	if result("ghorin") == "spared":
+		_npc("dwarf1", Vector2(382, 196), "dwarf")
+		_npc("dwarf2", Vector2(406, 198), "dwarf")
 	_fog(36 * TS, 0.45); _fog(36 * TS + 40, 0.33)
 
 func goal() -> String:
+	if flag("ch2done"):
+		return "Bölüm 2 bitti. Gezebilirsin"
 	if flag("done"):
-		return "Demo bitti. Gezebilirsin"
+		if result("ghorin") != "" and result("marrow") != "":
+			return "Brenna ile konuş"
+		if result("ghorin") != "":
+			return "Batıdaki Drownmire'a git"
+		if result("marrow") != "":
+			return "Kuzeydeki Emberpeak'e git"
+		return "Kuzey: Emberpeak  Batı: Drownmire"
 	if not main.state.moth:
 		return "Evden çık, yolu takip et"
 	if not main.state.sword:
@@ -84,7 +100,18 @@ func goal() -> String:
 	return "Doğudaki Mistwood'a git"
 
 func triggers() -> void:
-	if not main.state.moth and pos.x > 172:
+	if flag("done") and not flag("ch2"):
+		_ch2_intro()
+	elif pos.x < 14:
+		if flag("done"):
+			locked = true
+			main.go_map("swamp", Vector2(876, 260))
+		else:
+			_west_blocked()
+	elif flag("done") and pos.y < 80 and absf(pos.x - 336) < 22:
+		locked = true
+		main.go_map("mine", Vector2(120, 470))
+	elif not main.state.moth and pos.x > 172:
 		_moth_scene()
 	elif pos.x > 36 * TS - 2 and pos.x < 37 * TS + 8 and result("ringer") == "":
 		if main.state.sword:
@@ -94,6 +121,91 @@ func triggers() -> void:
 	elif pos.x > MW * TS - 24 and result("ringer") != "":
 		locked = true
 		main.go_map("forest", Vector2(28, 292))
+
+func _west_blocked() -> void:
+	locked = true
+	pos.x += 12
+	await say([["Moth", "Batıda Drownmire var. Bataklık. Daha değil, Wren."]])
+	locked = false
+
+func _ch2_intro() -> void:
+	locked = true
+	set_flag("ch2")
+	await say([
+		["", "BÖLÜM 2: İKİ YOL"],
+		["Brenna", "Kuzeyde Emberpeak madenleri. Ghorin her şeyi biliyor olmalı."],
+		["Brenna", "Batıda Drownmire. Cadı Marrow, anneni son gören kişi."],
+		["Moth", "Hangisine önce gideceğin sana kalmış. Fener taşlarına dokunmayı unutma."],
+	])
+	autosave()
+	main.touch.mode("world")
+	locked = false
+
+func on_enter() -> void:
+	locked = true
+	var g := result("ghorin")
+	var m := result("marrow")
+	if flag("done") and not flag("ch2done") and g != "" and m != "":
+		await _moth_truth()
+		return
+	if flag("done") and not flag("calder2") and (g != "" or m != ""):
+		await _calder_returns(g != "")
+	locked = false
+
+func _calder_returns(mine_first: bool) -> void:
+	var knight := _actor("calder_npc", pos + Vector2(0, 40))
+	knight.frame_coords = Vector2i(0, 1)
+	main.music("")
+	facing = 0
+	var lines: Array = [["Calder", "Emberpeak'teki levhayı okudun demek. Onu kıracaktım." if mine_first else "Cadının testinden geçmişsin. Kimse ondan sağ dönmez sanırdım."]]
+	if main.kills() == 0:
+		lines.append(["Calder", "Ve hâlâ tek bir can almadın. Nasıl? NASIL?"])
+	else:
+		lines.append(["Calder", "Fenerin parlıyor. Sen de avlanıyorsun. Aramızda fark kalmadı."])
+	lines.append(["Calder", "Yine de o fener Order'ın."])
+	await say(lines)
+	await main.start_battle("calder2")
+	locked = true
+	set_flag("calder2")
+	await say([
+		["", "Calder diz çöktü. Fenerinin camı çatlamıştı."],
+		["Calder", "Ağabeyim sise girdiğinde... onu tanımadım. Kılıcımı çektim."],
+		["Calder", "Canavar olmalıydı. Değilse ben neyim?"],
+	])
+	var tw := create_tween(); tw.tween_property(knight, "modulate:a", 0.0, 1.0); await tw.finished
+	knight.queue_free()
+	await say([["Moth", "Diğer yol hâlâ bekliyor, Wren."]])
+	main.music(music_name)
+	autosave()
+	main.touch.mode("world")
+
+func _moth_truth() -> void:
+	main.music("ending")
+	await say([
+		["", "Ghorin'in levhası ve Lyra'nın kolyesi yan yana: fener ikisinde de oyulu."],
+		["Moth", "Wren. Dur. Söylemem gereken bir şey var."],
+		["Moth", "Kolyeyi görünce hatırladım. Ben sadece bir güve değilim."],
+		["Moth", "Senden önceki fener taşıyıcısıydım. Adım Mothe'ydi."],
+		["Moth", "Feneri hep yaktım. Dinlemedim. Sonunda içine ben de yandım."],
+		["Wren", "Düştüğümde duyduğum ses..."],
+		["Moth", "Sanırım o bendim. Kalkmanı istiyordum. Benim kalkamadığım yerden."],
+		["", "Kuzeydeki kalede, Hollow Citadel'de bir ışık yandı."],
+		["Lyra", "Artık biliyorsun. O zaman gel, Wren. Acele et."],
+	])
+	set_flag("ch2done")
+	autosave()
+	var black := ColorRect.new(); black.color = Color(0.03, 0.02, 0.06, 0)
+	black.set_anchors_preset(Control.PRESET_FULL_RECT); hud.add_child(black)
+	var tw := create_tween(); tw.tween_property(black, "color:a", 1.0, 1.5); await tw.finished
+	objective.visible = false
+	var res: Array = main.state.results.values()
+	await say([
+		["", "BÖLÜM 2 BİTTİ. Devamı yakında: Bölüm 3, Gerçek."],
+		["", "Bağışlanan: %d   Öldürülen: %d   Düşme: %d" % [res.count("spared"), res.count("killed"), main.deaths]],
+		["", "Yan görev: %d/5" % quests_done()],
+		["", "Oynadığın için teşekkürler!"],
+	])
+	main.show_title()
 
 func prologue() -> void:
 	locked = true
@@ -153,7 +265,7 @@ func _ringer_scene() -> void:
 			["", "Fenerin alevi bir anda büyüdü. İçinden bir çan sesi geçti."],
 			["Moth", "...Fener onu içti, Wren. Gördün mü? Ben... biraz üşüdüm."],
 		])
-	await say([["Moth", "Yol açıldı. Doğuda Mistwood var. Gitmeden köylülerle konuş, yardım isteyen olabilir."]])
+	await say([["Moth", "Yol açıldı. Doğuda Mistwood var. Gitmeden köylülerle konuş, yardım isteyen olabilir."], ["Moth", "Parlayan fener taşlarına dokun. Düşersen oradan başlarsın."]])
 	autosave()
 	main.touch.mode("world")
 	locked = false
@@ -179,7 +291,9 @@ func interact(id: String) -> void:
 		"home":
 			await say([["", "Evin. Annenin atkısı hâlâ kapının arkasında asılı."]])
 		"egate":
-			await say([["", "Emberpeak kapısı açık. Ötesi bir sonraki bölümde." if flag("done") else "Emberpeak kapısı. Ağır demir parmaklıklar kilitli."]])
+			await say([["", "Emberpeak kapısı. Ağır demir parmaklıklar kilitli."]])
+		"dwarf":
+			await say([["", "\"Yüz yıl karanlıkta kazdık. Ustabaşı kapıyı kapatmasa hiçbirimiz çıkamazdı.\""]])
 		_:
 			await say([["", "Kapı kilitli. İçeriden horlama sesi geliyor."]])
 	if s.moth and r != "":
@@ -203,7 +317,7 @@ func _brenna() -> void:
 	elif flag("letter") and not flag("done"):
 		await _finale()
 	elif flag("done"):
-		await say([["Brenna", "Emberpeak'te eski dostum Ghorin'i bul. Ve kendine dikkat et."]])
+		await say([["Brenna", "Kuzeyde Emberpeak, batıda Drownmire. İkisi de seni bekliyor."]])
 	elif result("ringer") == "":
 		await say([["Brenna", "Kılıcın keskin. Ama her kapı kılıçla açılmaz."]])
 	elif main.kills() == 0:
@@ -214,9 +328,22 @@ func _brenna() -> void:
 func _tom() -> void:
 	var q := int(flag("q_tom", 0))
 	var r := result("seeker")
+	if q == 0 and result("ringer") != "":
+		if busy_with() != "":
+			await say([["Old Tom", "Elin dolu görünüyor. Önce %s'e verdiğin sözü tut, sonra gel." % busy_with()]])
+			return
+		set_flag("q_tom", 1)
+		q = 1
+		await say([
+			["Old Tom", "Çan sustu demek. O akşam kız kardeşim Elsie eve dönmemişti."],
+			["Old Tom", "Saklambaç oynuyorduk. Ormanda bir iz görürsen... bana haber ver."],
+		])
+		if r == "":
+			return
+		await say([["Wren", "Bir şey gördüm bile."]])
 	if q >= 2:
 		await say([["Old Tom", "Kurdelesi bende. Yüz yıl sonra bile aynı kırmızı."]])
-	elif r != "":
+	elif q == 1 and r != "":
 		set_flag("q_tom", 2)
 		if r == "spared":
 			await say([
@@ -234,14 +361,10 @@ func _tom() -> void:
 		main.give("tea", 2)
 		main.sfx("heal")
 		await say([["", "2 ot çayı aldın."]])
-	elif result("ringer") == "":
-		await say([["Old Tom", "Ben küçükken bir çancı vardı. Akşam olunca bizi eve o çağırırdı."]])
+	elif q == 1:
+		await say([["Old Tom", "Ormanda Elsie'den bir iz var mı?"]])
 	else:
-		await say([
-			["Old Tom", "Çan sustu demek. O akşam kız kardeşim Elsie eve dönmemişti."],
-			["Old Tom", "Saklambaç oynuyorduk. Ormanda bir iz görürsen... bana haber ver."],
-		])
-		set_flag("q_tom", 1)
+		await say([["Old Tom", "Ben küçükken bir çancı vardı. Akşam olunca bizi eve o çağırırdı."]])
 
 func _pip() -> void:
 	var q := int(flag("q_pip", 0))
@@ -249,14 +372,19 @@ func _pip() -> void:
 		await say([["Pip", "Uyuyamıyorum. Sis bu gece çite kadar geldi."]])
 	elif q >= 2:
 		await say([["Pip", "Düğme burnunu geri diktim. Artık çok yakışıklı."]])
+	elif q == 0 and busy_with() != "":
+		await say([["Pip", "Sen %s için bir iş yapıyorsun. Bitince bana da uğra, olur mu?" % busy_with()]])
+	elif q == 0:
+		set_flag("q_pip", 1)
+		await say([["Pip", "Güven parlıyor! Ona isim verdin mi?"], ["Moth", "Benim zaten bir ismim var, ufaklık."], ["Pip", "Rüzgâr bez tavşanımı ormana uçurdu. Pamuk orada üşür..."]])
+		if flag("bunny"):
+			await say([["Wren", "Bu mu?"]])
+			await _pip()
 	elif flag("bunny"):
 		set_flag("q_pip", 2)
 		main.give("cake", 2)
 		main.sfx("heal")
 		await say([["Pip", "PAMUK! Pamuk'u buldun!"], ["Pip", "Al, annemin ballı keklerinden. İkisi de senin."], ["", "2 ballı kek aldın."]])
-	elif q == 0:
-		set_flag("q_pip", 1)
-		await say([["Pip", "Güven parlıyor! Ona isim verdin mi?"], ["Moth", "Benim zaten bir ismim var, ufaklık."], ["Pip", "Rüzgâr bez tavşanımı ormana uçurdu. Pamuk orada üşür..."]])
 	else:
 		await say([["Pip", "Pamuk beyaz. Boynunda kırmızı ipi var."]])
 
@@ -265,14 +393,19 @@ func _marta() -> void:
 	var n := int(flag("mush1")) + int(flag("mush2")) + int(flag("mush3"))
 	if q >= 2:
 		await say([["Marta", "Çorbanın kokusunu duyan sise bile dönüp gelir."]])
+	elif q == 0 and busy_with() != "":
+		await say([["Marta", "%s'e söz vermişsin, yüzünden belli. Önce onu bitir, sonra konuşalım." % busy_with()]])
+	elif q == 0:
+		set_flag("q_marta", 1)
+		await say([["Marta", "Lyra'nın kızı... Ne kadar zayıflamışsın."], ["Marta", "Mistwood'da mavi mavi parlayan mantarlar olur. Üç tane getirirsen sana çorba yaparım."]])
+		if n >= 3:
+			await say([["Wren", "Zaten topladım."]])
+			await _marta()
 	elif n >= 3:
 		set_flag("q_marta", 2)
 		main.give("soup", 2)
 		main.sfx("heal")
 		await say([["Marta", "Üç ışıklı mantar! Dur, hemen kaynatayım."], ["", "2 mantar çorbası aldın."]])
-	elif q == 0:
-		set_flag("q_marta", 1)
-		await say([["Marta", "Lyra'nın kızı... Ne kadar zayıflamışsın."], ["Marta", "Mistwood'da mavi mavi parlayan mantarlar olur. Üç tane getirirsen sana çorba yaparım."]])
 	else:
 		await say([["Marta", "Elinde %d mantar var. Üç olsun." % n]])
 
@@ -303,16 +436,17 @@ func _finale() -> void:
 		["Moth", "O ses... Wren, ben o sesi tanıyorum."],
 	])
 	set_flag("done")
-	autosave()
-	var black := ColorRect.new(); black.color = Color(0.03, 0.02, 0.06, 0)
-	black.set_anchors_preset(Control.PRESET_FULL_RECT); hud.add_child(black)
-	var tw := create_tween(); tw.tween_property(black, "color:a", 1.0, 1.5); await tw.finished
-	objective.visible = false
+	_unsolid(GATE_SOLID)
+	for th in things.duplicate():
+		if th.id == "egate":
+			things.erase(th)
 	var res: Array = main.state.results.values()
 	await say([
-		["", "DEMONUN SONU. Devamı yakında: Bölüm 2, Emberpeak."],
-		["", "Bağışlanan Hollowed: %d   Öldürülen: %d" % [res.count("spared"), res.count("killed")]],
-		["", "Yan görev: %d/3   Gizli patika: %s" % [quests_done(), "bulundu" if flag("secret") else "bulunamadı"]],
-		["", "Oynadığın için teşekkürler!"],
+		["", "BÖLÜM 1 BİTTİ."],
+		["", "Bağışlanan: %d   Öldürülen: %d" % [res.count("spared"), res.count("killed")]],
+		["", "Gizli patika: %s" % ("bulundu" if flag("secret") else "bulunamadı")],
 	])
-	main.show_title()
+	camera.top_level = false
+	set_process(true)
+	main.music(music_name)
+	await _ch2_intro()
