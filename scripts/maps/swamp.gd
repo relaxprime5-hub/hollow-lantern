@@ -34,7 +34,6 @@ func build() -> void:
 			elif not near and rng.randf() < 0.02:
 				_sprite("tree_dead", at)
 	_savepoint(_at(47.5, 15))
-	_savepoint(_at(19.5, 13))
 	_savepoint(_at(17.3, 15.2))
 	_npc("nib", _at(41, 20), "nib")
 	for l in [["lamp1", _at(43, 11.5)], ["lamp2", _at(11, 3.8)], ["lamp3", _at(27.5, 29)]]:
