@@ -308,7 +308,7 @@ func _process(delta: float) -> void:
 	# öldürdükçe fener parlar, Moth solar
 	var k: int = main.kills()
 	player_glow.position = pos + Vector2(0, -8)
-	player_glow.scale = Vector2.ONE * (0.6 + 0.3 * k)
+	player_glow.scale = Vector2.ONE * (0.6 + 0.3 * mini(k, 3))
 	moth.modulate = Color(1, 1, 1).lerp(Color(0.45, 0.45, 0.6, 0.75), minf(k / 3.0, 1.0))
 	camera.position = pos.round()
 	for f in fires:
@@ -358,6 +358,7 @@ func _save_line() -> String:
 		"mine": "Uzaktan kazma sesleri. Taşın ışığı yine de titremiyor.",
 		"swamp": "Kurbağalar sustu. Fener taşı suya altın bir yol çiziyor.",
 		"keep": "Order'ın taşlarının arasında bir tanesi hâlâ temiz yanıyor.",
+		"citadel": "Kalenin kalbinde bile bir taş yanıyor. Lyra onu hiç söndürmemiş.",
 	}[main.state.map]
 
 # ---------- hikâye yardımcıları ----------

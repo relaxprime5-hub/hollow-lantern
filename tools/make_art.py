@@ -899,6 +899,75 @@ for n in ("b_page", "b_moth"):
     im = Image.open(os.path.join(OUT, n + ".png"))
     save(im.resize((im.width * 2, im.height * 2), Image.NEAREST) if n == "b_page" else im, n)
 
+# ================= bölüm 4 =================
+def herald(d, freed, body, edge):
+    d.polygon([(34, 28), (52, 70), (16, 70)], fill=body, outline=edge)
+    d.polygon([(28, 34), (40, 34), (44, 64), (24, 64)], fill=rgba("#742c30") if not freed else rgba("#d84a4a"), outline=edge)
+    d.rectangle([32, 42, 36, 52], fill=GOLD)
+    d.ellipse([22, 10, 46, 34], fill=body, outline=edge); face(d, freed, 34, 23, "#ffd35a")
+    d.polygon([(20, 12), (48, 12), (40, 4), (28, 4)], fill=rgba("#2b3a67"), outline=edge)
+    d.line([44, 6, 56, 0], fill=rgba("#d84a4a"), width=3)
+    d.line([40, 28, 60, 24], fill=GOLD, width=3); d.polygon([(58, 24), (70, 14), (70, 34)], fill=GOLD, outline=K)
+enemy("herald", herald)
+
+def headsman(d, freed, body, edge):
+    d.polygon([(36, 20), (62, 36), (58, 70), (14, 70), (10, 36)], fill=body, outline=edge)
+    d.polygon([(36, 4), (52, 34), (20, 34)], fill=rgba("#5a1d24") if not freed else rgba("#e8e2f0"), outline=edge)
+    if freed:
+        face(d, True, 36, 24)
+    else:
+        d.rectangle([28, 22, 33, 25], fill=W); d.rectangle([39, 22, 44, 25], fill=W)
+    d.line([60, 8, 54, 70], fill=rgba("#a07c5c"), width=4)
+    d.polygon([(60, 8), (44, 2), (40, 20), (58, 24)], fill=rgba("#b9b4c2"), outline=K)
+    d.line([18, 46, 54, 46], fill=rgba("#a07c5c"), width=3)
+enemy("headsman", headsman)
+
+def aldric(d, freed, body, edge):
+    d.polygon([(36, 20), (62, 30), (70, 71), (2, 71), (10, 30)], fill=rgba("#742c30") if not freed else rgba("#d9902b"), outline=edge)
+    d.polygon([(36, 24), (50, 70), (22, 70)], fill=body, outline=edge)
+    for x in (16, 26, 46, 56):
+        d.ellipse([x - 3, 30, x + 3, 36], fill=W, outline=K)
+    d.ellipse([24, 10, 48, 36], fill=body, outline=edge); face(d, freed, 36, 23, "#ff5a4a")
+    d.polygon([(24, 14), (22, 0), (29, 7), (36, 0), (43, 7), (50, 0), (48, 14)], fill=GOLD, outline=K)
+    d.point((36, 10), fill=rgba("#d84a4a"))
+    d.polygon([(26, 32), (46, 32), (42, 50), (36, 56), (30, 50)], fill=rgba("#b9b4c2"), outline=K)
+    d.line([62, 20, 62, 68], fill=GOLD, width=3); d.ellipse([57, 10, 67, 20], fill=rgba("#8fd6ff"), outline=K)
+enemy("aldric", aldric)
+
+def hollow(d, freed, body, edge):
+    base = rgba("#1b1430") if not freed else rgba("#fff3b8")
+    for i, (x, y, r) in enumerate(((36, 40, 28), (18, 46, 17), (54, 46, 17), (26, 22, 15), (48, 20, 15), (36, 58, 14))):
+        d.ellipse([x - r, y - r, x + r, y + r], fill=base)
+    for x, y in ((36, 38), (18, 44), (54, 44), (26, 22), (48, 20), (30, 58), (46, 57)):
+        if freed:
+            d.ellipse([x - 6, y - 7, x + 6, y + 7], fill=rgba("#e8b794"), outline=GOLD)
+            d.point((x - 2, y - 1), fill=K); d.point((x + 2, y - 1), fill=K); d.arc([x - 3, y, x + 3, y + 4], 20, 160, fill=K)
+        else:
+            d.rectangle([x - 4, y - 2, x - 2, y], fill=W); d.rectangle([x + 2, y - 2, x + 4, y], fill=W)
+            d.ellipse([x - 2, y + 3, x + 2, y + 7], fill=K)
+enemy("hollow", hollow)
+
+character("lyra", {"h": "o", "H": "r", "g": "Y", "G": "o", "b": "a", "B": "A"})
+
+def throne(d):
+    d.polygon([(4, 39), (4, 8), (10, 2), (16, 0), (22, 2), (28, 8), (28, 39)], fill=rgba("#742c30"), outline=K)
+    d.rectangle([2, 24, 30, 30], fill=GOLD, outline=K); d.rectangle([2, 30, 7, 39], fill=GOLD, outline=K); d.rectangle([25, 30, 30, 39], fill=GOLD, outline=K)
+    d.ellipse([12, 6, 20, 14], fill=rgba("#8fd6ff"), outline=K)
+small(32, 40, "throne", throne)
+def window(d):
+    d.pieslice([1, 0, 14, 14], 180, 360, fill=rgba("#2b3a67"), outline=GOLD); d.rectangle([1, 7, 14, 23], fill=rgba("#2b3a67"), outline=GOLD)
+    d.line([7, 1, 7, 23], fill=GOLD); d.line([1, 12, 14, 12], fill=GOLD)
+    d.polygon([(7, 6), (10, 12), (7, 18), (4, 12)], fill=rgba("#ffd35a"))
+small(16, 24, "window", window)
+def pillar(d):
+    d.rectangle([3, 3, 12, 30], fill=rgba("#7d7890"), outline=K); d.rectangle([1, 0, 14, 4], fill=rgba("#b9b4c2"), outline=K)
+    d.rectangle([1, 29, 14, 31], fill=rgba("#6a6276"), outline=K)
+    for x in (6, 9):
+        d.line([x, 5, x, 28], fill=rgba("#6a6276"))
+small(16, 32, "pillar", pillar)
+
+save(art([".aaaaa.", "akkkkka", "akkwkka", "akwwwka", "akkwkka", "akkkkka", ".aaaaa."]), "b_void")
+
 for n in ("b_pick", "b_feather"):
     im = Image.open(os.path.join(OUT, n + ".png"))
     save(im.resize((im.width * 2, im.height * 2), Image.NEAREST), n)

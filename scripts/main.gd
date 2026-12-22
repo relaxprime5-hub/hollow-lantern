@@ -15,7 +15,8 @@ const GameOver := preload("res://scripts/gameover.gd")
 const Data := preload("res://scripts/data.gd")
 const MAPS := {"village": "res://scripts/maps/village.gd", "forest": "res://scripts/maps/forest.gd",
 	"mine": "res://scripts/maps/mine.gd", "swamp": "res://scripts/maps/swamp.gd",
-	"keep": "res://scripts/maps/keep.gd"}
+	"keep": "res://scripts/maps/keep.gd",
+	"citadel": "res://scripts/maps/citadel.gd"}
 
 var state := {}
 var dialog: CanvasLayer

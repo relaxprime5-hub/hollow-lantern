@@ -55,7 +55,7 @@ func _draw() -> void:
 	draw_texture_rect(fog, Rect2(-256 + fmod(t * 7, 128), 70, 768, 128), true, Color(1, 1, 1, 0.55))
 	draw_string_outline(f, Vector2(0, 34), "HOLLOW LANTERN", HORIZONTAL_ALIGNMENT_CENTER, 320, 16, 6, Color("#14111f"))
 	draw_string(f, Vector2(0, 34), "HOLLOW LANTERN", HORIZONTAL_ALIGNMENT_CENTER, 320, 16, Color("#ffd35a"))
-	draw_string(f, Vector2(0, 48), "demo", HORIZONTAL_ALIGNMENT_CENTER, 320, 8, Color("#8b86a8"))
+	draw_string(f, Vector2(0, 48), "Yüz yıllık sis", HORIZONTAL_ALIGNMENT_CENTER, 320, 8, Color("#8b86a8"))
 	for i in items.size():
 		var c := Color("#ffd35a") if i == sel else Color("#f4f0e8")
 		draw_string_outline(f, _rect(i).position + Vector2(0, 12), items[i], HORIZONTAL_ALIGNMENT_CENTER, 100, 8, 4, Color("#14111f"))

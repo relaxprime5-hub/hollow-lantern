@@ -56,7 +56,7 @@ func fight() -> void:
 	var id: String = b.id
 	var turns := 0
 	var guard := 0
-	while is_instance_valid(b) and main.battle == b and guard < 4000:
+	while is_instance_valid(b) and main.battle == b and guard < 16000:
 		guard += 1
 		match b.phase:
 			"menu":
@@ -389,19 +389,68 @@ func chapter3() -> void:
 	check(main.state.results.has("mothe"), "Mothe bitti")
 	await shot("keep_chapel")
 	await use("save")
-	var w: Node = main.world
 	await go(Vector2(352, 560))
 	var guard := 0
-	while main.world != null and guard < 300:
+	while (main.state.map != "citadel" or main.battle != null or main.dialog.active or main.world.locked) and guard < 400:
 		guard += 1
 		if main.battle != null:
 			await fight()
 		elif main.dialog.active:
-			if main.dialog.speaker == "Calder":
-				await wait(1.0); await shot("calder_final")
-			if main.dialog.speaker == "Aldric":
-				await wait(1.0); await shot("citadel")
 			await press("ok")
 		await wait(0.3)
-	var boss := "orsic" if route == "spare" else "calder3"
-	check(main.world == null, "bölüm 3 sonu, başlığa dönüldü (%s)" % boss)
+	check(main.state.map == "citadel", "bölüm 3 sonu, kaleye geçildi")
+	await chapter4()
+	print("SONUC: %d hata" % fails)
+	get_tree().quit(1 if fails else 0)
+
+func chapter4() -> void:
+	await shot("citadel_entry")
+	await go(Vector2(352, 600)); await settle()
+	check(flag("lyra_met"), "Lyra ile buluşma")
+	await shot("sanctuary")
+	if route == "spare":
+		await use("spirit_hunter")
+	await use("save")
+	await go(Vector2(352, 370)); await settle()
+	check(main.state.results.has("herald"), "Herald bitti")
+	await use("save")
+	await go(Vector2(352, 210)); await settle()
+	check(main.state.results.has("headsman"), "Headsman bitti")
+	await use("save")
+	await go(Vector2(352, 160)); await settle()
+	Input.action_press("up"); await wait(1.0); Input.action_release("up")
+	if route == "kill":
+		await finale_run(0, "yak")
+	else:
+		await finale_run(2, "isimler")
+		check(main.state.results.has("aldric"), "Aldric ve Hollow bitti")
+		await wait(1.0)
+		await press("ok"); await wait(3.0)
+		check(main.world != null and main.state.map == "citadel", "Devam Et son seçime dönüyor")
+		Input.action_press("up"); await wait(1.5); Input.action_release("up")
+		await finale_run(1, "sondur")
+
+func finale_run(index: int, tag: String) -> void:
+	var guard := 0
+	var chosen := false
+	while main.world != null and guard < 2000:
+		guard += 1
+		if main.gameover != null:
+			await die_screen()
+		elif main.battle != null:
+			await fight()
+		elif main.dialog.active:
+			var opts: Array = main.dialog.options
+			if not opts.is_empty():
+				var want := 0
+				if str(opts[0]).begins_with("Lantern"):
+					want = index
+					chosen = true
+					await shot("choice_" + tag)
+				while main.dialog.sel != want:
+					await press("down")
+			elif main.dialog.text.begins_with("SON "):
+				await wait(1.5); await shot("end_" + tag)
+			await press("ok")
+		await wait(0.2)
+	check(chosen and main.world == null, "son: " + tag)

@@ -10,6 +10,10 @@ Müzik ve ses efektleri (tümü CC0, opengameart.org):
 - nene: Boss Battle 6
 - celestialghost8: Inevitable Doom
 - HydroGene: Danger Strong Boss, Truth
-- Wolfgang_: Duel Theme, Haunted House Theme
+- Wolfgang_: Duel Theme, Haunted House Theme, On The Offensive
+- CleytonKauffman: Battle RPG Theme
+- nene: Boss Battle 4
+- HydroGene: Monstervania 2.0
+- Zane Little Music: Sinister Abode
 Yazı tipi: Press Start 2P, CodeMan38 (SIL Open Font License) - Google Fonts
 Pixel çizimler: bu proje için yapıldı.

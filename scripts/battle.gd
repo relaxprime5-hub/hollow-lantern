@@ -48,9 +48,11 @@ var tex := {}
 func _ready() -> void:
 	rng.randomize()
 	e = Data.ENEMIES[id]
+	if id == "aldric" and main.kills() <= 1:   # Calder yanında
+		e = e.duplicate(); e["ally"] = 8
 	enemy_hp = e.hp
 	for n in ["heart", "b_bell", "b_note", "b_orb", "b_needle", "b_button", "b_acorn", "b_eye", "b_arrow", "b_hound",
-			"b_ember", "b_feather", "b_pick", "b_rock", "b_drop", "b_skull", "b_sword", "minecart", "b_lance", "b_page", "b_moth", "b_spark"]:
+			"b_ember", "b_feather", "b_pick", "b_rock", "b_drop", "b_skull", "b_sword", "minecart", "b_lance", "b_page", "b_moth", "b_spark", "b_void"]:
 		tex[n] = load("res://art/%s.png" % n)
 	tex["enemy"] = load("res://art/%s.png" % e.art)
 	tex["free"] = load("res://art/%s_free.png" % e.art) if ResourceLoader.exists("res://art/%s_free.png" % e.art) else tex["enemy"]
@@ -126,6 +128,9 @@ func _strike() -> bool:
 	await _confirmed
 	var off := absf(aim_x - 160.0)
 	phase = "busy"
+	if e.has("nostrike"):
+		await _text("Fener karanlığa vuramaz. Dinle.")
+		return true
 	if e.has("survive"):
 		popup = "0"; popup_t = 1.0; main.sfx("strike")
 		await _text("Calder kılıcını kıpırdatmadan savuşturdu.")
@@ -483,6 +488,79 @@ func _spawn() -> void:
 					_bullet("b_sword", pivot, Vector2.ZERO, {"pend": pivot, "ph": 0.0, "rad": i * 9.0, "reach": 5.0})
 			elif turn > 0:
 				_bullet("b_spark", Vector2(sx, clampf(heart.y, B.position.y + 5, B.end.y - 5)), Vector2(dir * 40 * s, 0))
+		"trumpet":
+			spawn_t = 1.1 / s
+			var from := Vector2(sx, ry)
+			var aim := (heart - from).angle()
+			for i in 5:
+				_bullet("b_note", from, Vector2.from_angle(aim + (i - 2) * 0.3) * 50 * s)
+		"corridor":
+			spawn_t = 0.42 / s
+			var gap := B.get_center().x + sin(float(e.time - dodge_t) * 1.7) * B.size.x * 0.28
+			var x := B.position.x + 4
+			while x < B.end.x:
+				if absf(x - gap) > 14:
+					_bullet("b_drop", Vector2(x, B.position.y - 6), Vector2(0, 40 * s), {"clip": true})
+				x += 8.0
+		"chop":
+			spawn_t = 1.1 / s
+			var x := clampf(heart.x, B.position.x + 10, B.end.x - 10)
+			_hazard(Rect2(x - 9, B.position.y, 18, B.size.y), 0.55, 0.2)
+			for d in [-1, 1]:
+				_bullet("b_spark", Vector2(x + d * 9, B.end.y - 4), Vector2(d * 62 * s, 0), {"delay": 0.6})
+		"vise":
+			spawn_t = 1.7 / s
+			var gap := clampf(heart.y + rng.randf_range(-12, 12), B.position.y + 13, B.end.y - 13)
+			for side in [-1, 1]:
+				var x := B.position.x - 5 if side < 0 else B.end.x - 1
+				var v := Vector2(-side * 38 * s, 0)
+				_hazard(Rect2(B.position.x if side < 0 else B.end.x - 4, B.position.y, 4, B.size.y), 0.45, 0.0)
+				for r in [Rect2(x, B.position.y, 6, gap - 11 - B.position.y), Rect2(x, gap + 11, 6, B.end.y - gap - 11)]:
+					if r.size.y > 0:
+						_hazard(r, 0.45, B.size.x * 0.5 / (38 * s), v)
+						hazards[-1]["wall"] = true
+		"crownfall":
+			spawn_t = 1.1 / s
+			parity = 1 - parity
+			var w := B.size.x / 8.0
+			for i in 8:
+				var h := B.size.y * (0.75 if i % 2 == parity else 0.3)
+				_hazard(Rect2(B.position.x + i * w + 1, B.end.y - h, w - 2, h), 0.6, 0.3)
+		"judgement":
+			spawn_t = 1.2 / s
+			var c := heart
+			for i in 15:
+				var x := B.position.x + i * B.size.x / 15.0
+				for slope in [-0.7, 0.7]:
+					var y: float = c.y + (x - c.x) * slope
+					if y > B.position.y and y < B.end.y - 4:
+						_hazard(Rect2(x, y - 3, B.size.x / 15.0 + 1, 6), 0.6, 0.25)
+		"scepter":
+			spawn_t = 0.9 / s
+			var c := B.get_center()
+			if not bullets.any(func(b): return b.has("breathe")):
+				for i in 5:
+					_bullet("b_orb", c + Vector2(50, 0).rotated(TAU * i / 5.0), Vector2.ZERO, {"orbit": c, "ang": TAU * i / 5.0, "rad": 50.0, "shrink": 0.0, "breathe": 0.0})
+			else:
+				_bullet("b_spark", Vector2(sx, ry), (heart - Vector2(sx, ry)).normalized() * 36 * s)
+		"void":
+			spawn_t = 0.38 / s
+			var from := Vector2(rx, B.position.y - 8 if rng.randf() < 0.5 else B.end.y + 8) if rng.randf() < 0.6 else Vector2(sx, ry)
+			var dv := (heart - from).normalized()
+			_bullet("b_void", from, dv * 14 * s, {"ax": dv.x * 40.0, "a": dv.y * 40.0, "life": 2.6})
+		"whisper":
+			spawn_t = 0.55 / s
+			parity = 1 - parity
+			var x := B.position.x - 8 if parity == 0 else B.end.x + 8
+			_bullet("b_page", Vector2(x, ry), Vector2((44 if parity == 0 else -44) * s, 0), {"wave": rng.randf() * TAU})
+		"eclipse":
+			spawn_t = 1.5 / s
+			parity = 1 - parity
+			if parity == 0:
+				_cloud(B.get_center(), 5.0, 26.0 * s, 0.6, 0.9, Color("#6a4ab0"))
+			else:
+				for c in [B.position, B.end, Vector2(B.end.x, B.position.y), Vector2(B.position.x, B.end.y)]:
+					_cloud(c, 8.0, 34.0 * s, 0.6, 0.9, Color("#6a4ab0"))
 		"slash":
 			spawn_t = 0.8 / s
 			if rng.randf() < 0.5:
@@ -530,6 +608,9 @@ func _dodge(delta: float) -> void:
 		b.v.y += b.a * delta
 		if b.has("ax"):
 			b.v.x += b.ax * delta
+		if b.has("breathe"):
+			b.breathe += delta
+			b.rad = 28.0 + cos(b.breathe * 2.2) * 22.0
 		if b.has("orbit"):
 			b.ang += 1.6 * delta
 			b.rad = maxf(0.0, b.rad - b.shrink * delta)
@@ -661,8 +742,9 @@ func _draw() -> void:
 	if e.has("survive"):
 		draw_string(f, Vector2(8, 28), "Dayan: %d/%d" % [mini(turn, e.survive), e.survive], HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color("#ff7a70"))
 	else:
-		draw_rect(Rect2(8, 18, 60, 4), Color("#742c30"))
-		draw_rect(Rect2(8, 18, 60.0 * enemy_hp / e.hp, 4), Color("#6fcf6a"))
+		if not e.has("nostrike"):
+			draw_rect(Rect2(8, 18, 60, 4), Color("#742c30"))
+			draw_rect(Rect2(8, 18, 60.0 * enemy_hp / e.hp, 4), Color("#6fcf6a"))
 		var label: String = "???" if echo == 0 else "Echo: " + str(e.echo[echo - 1])
 		draw_string(f, Vector2(8, 34), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color("#8b86a8"))
 	if popup_t > 0:
@@ -682,7 +764,7 @@ func _draw() -> void:
 				if h.warn <= 0:
 					var vis: Rect2 = h.r.intersection(box)
 					if vis.has_area():
-						if h.v.x != 0:
+						if h.v.x != 0 and not h.has("wall"):
 							draw_texture_rect(tex["minecart"], h.r.grow(2), false)
 						else:
 							draw_rect(vis, Color("#c8a070"))
@@ -698,7 +780,7 @@ func _draw() -> void:
 		if inv <= 0 or int(t * 14) % 2 == 0:
 			draw_texture(tex["heart"], (heart - Vector2(3.5, 3.5)).round())
 		for b in bullets:
-			if (b.get("delay", 0.0) > 0 and not b.has("show")) or not box.grow(2.0 if b.has("orbit") or b.has("pend") else 12.0).has_point(b.p):
+			if (b.get("delay", 0.0) > 0 and not b.has("show")) or not box.grow(2.0 if b.has("orbit") or b.has("pend") or b.has("clip") else 12.0).has_point(b.p):
 				continue
 			var tx: Texture2D = tex[b.k]
 			var at: Vector2 = (b.p - tx.get_size() / 2).round()

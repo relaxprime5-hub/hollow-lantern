@@ -72,7 +72,7 @@ func _can_open_seal() -> bool:
 
 func goal() -> String:
 	if flag("ch3done"):
-		return "Köye dön (kuzey)"
+		return "Büyük kapıdan geç"
 	if result("mothe") != "":
 		return "Avluya in"
 	if _can_open_seal():
@@ -96,6 +96,10 @@ func on_enter() -> void:
 	locked = false
 
 func triggers() -> void:
+	if flag("ch3done") and pos.distance_to(_at(28, 33)) < 18:
+		locked = true
+		main.go_map("citadel", Vector2(352, 800))
+		return
 	if pos.y < 48:
 		locked = true
 		main.go_map("village", Vector2(672, 316))
@@ -155,7 +159,7 @@ func interact(id: String) -> void:
 			await say([["", "Kurumla kaplı bir defter. Sayfalarca isim."]])
 		"cdoor":
 			if flag("ch3done"):
-				await say([["", "Hollow Citadel'e giden yol. Ötesi bir sonraki bölümde."]])
+				await say([["", "Hollow Citadel'e giden yol."]])
 			else:
 				await say([["", "Dev bir kapı. Arkasından mor bir ışık sızıyor."]])
 		"ede":
@@ -242,9 +246,8 @@ func _finale() -> void:
 	objective.visible = false
 	var r: Array = main.state.results.values()
 	await say([
-		["", "BÖLÜM 3 BİTTİ. Devamı yakında: Bölüm 4, Hollow Citadel."],
+		["", "BÖLÜM 3 BİTTİ."],
 		["", "Bağışlanan: %d   Öldürülen: %d   Düşme: %d" % [r.count("spared"), r.count("killed"), main.deaths]],
-		["", "Yan görev: %d/6" % quests_done()],
-		["", "Oynadığın için teşekkürler!"],
+		["", "BÖLÜM 4: HOLLOW CITADEL"],
 	])
-	main.show_title()
+	main.go_map("citadel", Vector2(352, 800))
